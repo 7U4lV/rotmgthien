@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>index v10 - Không Gian Ngồi Thiền & Vipassana</title>
-    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <style>
         * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
         html, body {
@@ -323,10 +322,10 @@ const SCENES = [
     }
 ];
 
-// Không gian logic chuẩn tỉ lệ linh hoạt theo toàn màn hình (full viewport)
 let VIEW_W = 960;
 let VIEW_H = 540;
-const ROOM_ID = 'thienvien_v10_room';
+const ROOM_ID = 'rotmgthien_v10';
+const WS_URL = `wss://rotmgthien-ws.tuananh-som2.workers.dev/?room=${ROOM_ID}`;
 const MAX_ROOM_PEOPLE = 20;
 const MAX_CONNS = MAX_ROOM_PEOPLE - 1;
 const CHAT_TTL_MS = 60000;
@@ -341,7 +340,7 @@ let cfg = {
     outfitId: 0
 };
 
-// --- 2. HƯỚNG DẪN TU TẬP NGỒI THIỀN & VIPASSANA (KHÔNG ĐIỂM SỐ / KHÔNG SƯ KHẤT THỰC) ---
+// --- 2. HƯỚNG DẪN TU TẬP NGỒI THIỀN & VIPASSANA ---
 const SIT_GUIDES = [
     {
         title: '1. Tư Thế Ngồi Thiền Vững Chãi',
@@ -963,7 +962,6 @@ function drawBackgroundScene(ctx, sc, time) {
     const wind = Math.sin(time * 0.0016 * sc.breeze);
     const gust = Math.sin(time * 0.0007 * sc.breeze + 1.4);
 
-    // 1. Bầu trời & mặt trời / mặt trăng
     const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY + 30);
     skyGrad.addColorStop(0, sc.skyTop);
     skyGrad.addColorStop(0.56, sc.skyMid);
@@ -982,7 +980,6 @@ function drawBackgroundScene(ctx, sc, time) {
     ctx.fillStyle = sc.sunCol;
     ctx.beginPath(); ctx.arc(sunPx, sunPy, 18, 0, Math.PI * 2); ctx.fill();
 
-    // 2. Mặt nước & dải phản chiếu ánh sáng
     const waterGrad = ctx.createLinearGradient(0, horizonY, 0, floorTopY + 12);
     waterGrad.addColorStop(0, sc.waterTop);
     waterGrad.addColorStop(1, sc.waterBot);
@@ -996,7 +993,6 @@ function drawBackgroundScene(ctx, sc, time) {
         ctx.fillRect(rx, ry, w, 4);
     }
 
-    // 3. Núi đá vôi & tháp bên vách núi (không có hình người)
     const peakX = Math.round(W * 0.45);
     const peakTopY = Math.round(H * 0.21);
     const cliffBaseY = Math.round(H * 0.50);
@@ -1020,7 +1016,6 @@ function drawBackgroundScene(ctx, sc, time) {
     ctx.closePath();
     ctx.fill();
 
-    // Khối núi phụ bên cạnh
     ctx.fillStyle = sc.cliffCol;
     ctx.beginPath();
     ctx.moveTo(peakX + Math.round(W * 0.06), cliffBaseY);
@@ -1029,7 +1024,6 @@ function drawBackgroundScene(ctx, sc, time) {
     ctx.closePath();
     ctx.fill();
 
-    // Vách núi cao bên phải + ngôi tháp 3 tầng trên mỏm đá
     const rightCliffX = Math.round(W * 0.80);
     ctx.fillStyle = sc.cliffCol;
     ctx.beginPath();
@@ -1057,7 +1051,6 @@ function drawBackgroundScene(ctx, sc, time) {
         ctx.fillRect(wfX + 16 - shimmer, Math.round(H * 0.46), 6, floorTopY - Math.round(H * 0.46));
     }
 
-    // Tháp 3 tầng bên vách núi phải
     const px0 = rightCliffX + 12;
     const py0 = Math.round(H * 0.37);
     ctx.fillStyle = sc.pagodaCol;
@@ -1075,7 +1068,6 @@ function drawBackgroundScene(ctx, sc, time) {
         ctx.fill();
     }
 
-    // 4. Hiên gỗ rộng phía dưới (khu vực đi đứng & ngồi thiền)
     const deckGrad = ctx.createLinearGradient(0, floorTopY, 0, H);
     deckGrad.addColorStop(0, sc.deckDark);
     deckGrad.addColorStop(0.22, sc.deckMain);
@@ -1091,7 +1083,6 @@ function drawBackgroundScene(ctx, sc, time) {
         ctx.fillRect(gx, floorTopY, 2, H - floorTopY);
     }
 
-    // Mái hiên & khung cửa bên trái
     const porchW = Math.max(72, Math.round(W * 0.11));
     ctx.fillStyle = sc.deckDark;
     ctx.fillRect(0, Math.round(H * 0.12), porchW, floorTopY - Math.round(H * 0.10));
@@ -1104,7 +1095,6 @@ function drawBackgroundScene(ctx, sc, time) {
         ctx.strokeRect(14, wy, porchW - 28, 46);
     }
 
-    // Đèn lồng đá trên hiên (bên phải)
     const lx = Math.round(W * 0.58);
     const ly = floorTopY + Math.round((H - floorTopY) * 0.20);
     ctx.fillStyle = 'rgba(0,0,0,0.34)';
@@ -1122,7 +1112,6 @@ function drawBackgroundScene(ctx, sc, time) {
     ctx.closePath();
     ctx.fill();
 
-    // 5. Cây & tán lá lay động theo gió (tương tự video)
     const treeBaseX = porchW - 14;
     const treeBaseY = floorTopY - 8;
     const crownX = Math.round(W * 0.26);
@@ -1167,7 +1156,6 @@ function drawBackgroundScene(ctx, sc, time) {
         ctx.beginPath(); ctx.arc(cl.x + dx - 5, cl.y + dy - 5, Math.round(cl.r * 0.62), 0, Math.PI * 2); ctx.fill();
     });
 
-    // Hoa / lá rơi nhẹ nhàng theo gió
     for (let i = 0; i < FALLING_PETALS.length; i++) {
         const p = FALLING_PETALS[i];
         p.ny += p.speedY;
@@ -1179,7 +1167,7 @@ function drawBackgroundScene(ctx, sc, time) {
     }
 }
 
-// --- 9. ĐIỀU KHIỂN & MẠNG P2P (TỐI ĐA 20 NGƯỜI, ĐỒNG BỘ TỌA ĐỘ CHUẨN HOÁ 0..1) ---
+// --- 9. ĐIỀU KHIỂN & MẠNG WEBSOCKET (TỐI ĐA 20 NGƯỜI, ĐỒNG BỘ TÊN ROTMGTHIEN) ---
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d', { alpha: false });
 
@@ -1288,16 +1276,8 @@ function sendChat() {
 }
 function onChatKey(e) { if (e.key === 'Enter') sendChat(); }
 
-function enterGame() {
-    myName = (document.getElementById('name-input').value || '').trim() || 'Hành Giả';
-    document.getElementById('login-screen').style.display = 'none';
-    document.getElementById('chat-dock').style.display = 'flex';
-    kickMusicOnFirstGesture();
-    startP2P();
-}
-
-let peer = null, syncTimer = null, seq = 0;
-const conns = {}, remotes = {}, profiles = {}, seen = new Set();
+let ws = null, myWsId = '', wsSyncTimer = null, wsRetryMs = 1000;
+const remotes = {};
 
 function getPeopleCount() {
     return Math.min(MAX_ROOM_PEOPLE, 1 + Object.keys(remotes).length);
@@ -1305,107 +1285,100 @@ function getPeopleCount() {
 function updateOnlineHUD() {
     document.getElementById('hud-online').textContent = `● ${getPeopleCount()} / ${MAX_ROOM_PEOPLE}`;
 }
-
-function makePeer(id) {
-    const p = id ? new Peer(id) : new Peer();
-    p.on('open', () => {
-        if (p.id !== ROOM_ID) connectTo(ROOM_ID);
-        startSync();
-    });
-    p.on('disconnected', () => { try { if (!p.destroyed) p.reconnect(); } catch (_) {} });
-    p.on('error', err => {
-        if (err && err.type === 'unavailable-id' && id) { try { p.destroy(); } catch (_) {} peer = makePeer(null); }
-        else startSync();
-    });
-    p.on('connection', bindConn);
-    return p;
-}
-
-function startP2P() {
-    if (typeof Peer === 'undefined') return;
-    peer = makePeer(ROOM_ID);
-}
-
-function connectTo(id) {
-    if (!id || !peer || peer.destroyed || conns[id] || id === peer.id) return;
-    if (Object.keys(conns).length >= MAX_CONNS) return;
-    try { bindConn(peer.connect(id, { reliable: false })); } catch (_) {}
-}
-
-function bindConn(conn) {
-    if (Object.keys(conns).length >= MAX_CONNS && !conns[conn.peer]) {
-        try { conn.close(); } catch (_) {}
-        return;
+function sendWs(payload) {
+    if (ws && ws.readyState === 1) {
+        try { ws.send(JSON.stringify(payload)); } catch (_) {}
     }
-    conns[conn.peer] = conn;
-    conn.on('open', () => {
-        if (conn.open) conn.send({ t: 'P', id: peer.id, n: myName, c: cfg });
-        const peers = Object.keys(conns).filter(x => x !== conn.peer).slice(0, MAX_CONNS);
-        if (peers.length && conn.open) conn.send({ t: 'L', l: peers });
-    });
-    conn.on('data', d => {
-        if (!d || !d.t) return;
-        if (d.t === 'L' && Array.isArray(d.l)) d.l.forEach(connectTo);
-        else if (d.t === 'P') {
-            profiles[d.id] = { n: d.n || 'Hành Giả', c: d.c || cfg };
-            if (remotes[d.id]) { remotes[d.id].name = profiles[d.id].n; remotes[d.id].cfg = profiles[d.id].c; }
-        } else if (d.t === 'M') {
-            if (d.mid) {
-                if (seen.has(d.mid)) return;
-                seen.add(d.mid);
-                if (seen.size > 600) seen.delete(seen.values().next().value);
-            }
-            const pr = profiles[d.id] || { n: 'Hành Giả', c: cfg };
-            const rnx = Math.max(0.05, Math.min(0.95, (d.nx !== undefined ? d.nx : 500) / 1000));
-            const rny = Math.max(0.66, Math.min(0.96, (d.ny !== undefined ? d.ny : 780) / 1000));
-            let rp = remotes[d.id];
-            if (!rp) {
-                if (Object.keys(remotes).length >= MAX_CONNS) return;
-                rp = remotes[d.id] = {
-                    id: d.id, name: pr.n, cfg: pr.c,
-                    nx: rnx, ny: rny, tnx: rnx, tny: rny,
-                    med: !!(d.f & 1), walk: 0, chat: d.ch || '',
-                    medMins: d.mm || 0, ts: Date.now()
-                };
-                if (!profiles[d.id] && conn.open) conn.send({ t: 'QP', target: d.id });
-            } else {
-                rp.tnx = rnx; rp.tny = rny; rp.med = !!(d.f & 1);
-                rp.medMins = d.mm || 0;
-                if (d.ch && d.ch !== rp.chat) pushChatLine(rp.name, d.ch);
-                rp.chat = d.ch || ''; rp.ts = Date.now();
-            }
-            if ((d.h || 0) < 2) {
-                for (const k in conns) if (k !== conn.peer && conns[k] && conns[k].open) conns[k].send(Object.assign({}, d, { h: (d.h || 0) + 1 }));
+}
+
+function connectWs() {
+    if (ws && ws.readyState <= 1) return;
+    ws = new WebSocket(WS_URL);
+
+    ws.onopen = () => {
+        wsRetryMs = 1000;
+        sendWs({ t: 'join', n: myName, c: cfg });
+        startWsSync();
+    };
+
+    ws.onmessage = (ev) => {
+        let d;
+        try { d = JSON.parse(ev.data); } catch (_) { return; }
+
+        if (d.t === 'welcome') {
+            myWsId = d.id || '';
+            for (const k in remotes) delete remotes[k];
+            for (const p of (d.players || [])) {
+                if (p && p.id && p.id !== myWsId) upsertRemote(p);
             }
             updateOnlineHUD();
-        } else if (d.t === 'QP' && conn.open) {
-            if (d.target === peer.id) conn.send({ t: 'P', id: peer.id, n: myName, c: cfg });
-            else if (profiles[d.target]) conn.send({ t: 'P', id: d.target, n: profiles[d.target].n, c: profiles[d.target].c });
+        } else if (d.t === 'state' && d.p && d.p.id && d.p.id !== myWsId) {
+            upsertRemote(d.p);
+            updateOnlineHUD();
+        } else if (d.t === 'leave' && d.id) {
+            delete remotes[d.id];
+            updateOnlineHUD();
         }
-    });
-    conn.on('close', () => { delete conns[conn.peer]; });
-    conn.on('error', () => { delete conns[conn.peer]; });
+    };
+
+    ws.onclose = () => {
+        setTimeout(connectWs, wsRetryMs);
+        wsRetryMs = Math.min(8000, wsRetryMs * 1.5);
+    };
+    ws.onerror = () => {
+        try { ws.close(); } catch (_) {}
+    };
 }
 
-function startSync() {
-    if (syncTimer) return;
-    syncTimer = setInterval(() => {
-        if (!peer || peer.destroyed || !peer.id) return;
-        if (peer.disconnected) { try { peer.reconnect(); } catch (_) {} }
-        const flags = (isMed ? 1 : 0) | ((!isMed && walk > 0) ? 2 : 0);
-        const pkt = {
-            t: 'M', mid: `${peer.id}_${++seq}`, id: peer.id,
-            nx: Math.round(myNX * 1000), ny: Math.round(myNY * 1000), f: flags,
-            ch: chatMsg, mm: Math.floor(getEffectiveMedMinutes()), h: 0
+function upsertRemote(p) {
+    const rnx = Math.max(0.05, Math.min(0.95, (p.nx ?? 500) / 1000));
+    const rny = Math.max(0.66, Math.min(0.96, (p.ny ?? 780) / 1000));
+    let rp = remotes[p.id];
+    if (!rp) {
+        if (Object.keys(remotes).length >= MAX_CONNS) return;
+        remotes[p.id] = {
+            id: p.id,
+            name: p.name || 'Hành Giả',
+            cfg: p.cfg || cfg,
+            nx: rnx, ny: rny,
+            tnx: rnx, tny: rny,
+            med: !!p.med,
+            walk: 0,
+            chat: p.chat || '',
+            medMins: p.mm || 0
         };
-        for (const k in conns) if (conns[k] && conns[k].open) conns[k].send(pkt);
+    } else {
+        rp.name = p.name || rp.name;
+        if (p.cfg) rp.cfg = p.cfg;
+        rp.tnx = rnx;
+        rp.tny = rny;
+        rp.med = !!p.med;
+        rp.medMins = p.mm || 0;
+        if (p.chat && p.chat !== rp.chat) pushChatLine(rp.name, p.chat);
+        rp.chat = p.chat || '';
+    }
+}
 
-        const now = Date.now();
-        let remChanged = false;
-        for (const id in remotes) if (now - remotes[id].ts > 22000) { delete remotes[id]; remChanged = true; }
-        if (remChanged) updateOnlineHUD();
-        if (peer.id !== ROOM_ID && (!conns[ROOM_ID] || !conns[ROOM_ID].open)) { delete conns[ROOM_ID]; connectTo(ROOM_ID); }
-    }, 240);
+function startWsSync() {
+    if (wsSyncTimer) return;
+    wsSyncTimer = setInterval(() => {
+        sendWs({
+            t: 'move',
+            nx: Math.round(myNX * 1000),
+            ny: Math.round(myNY * 1000),
+            med: isMed,
+            mm: Math.floor(getEffectiveMedMinutes()),
+            ch: chatMsg
+        });
+    }, 180);
+}
+
+function enterGame() {
+    myName = (document.getElementById('name-input').value || '').trim() || 'Hành Giả';
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('chat-dock').style.display = 'flex';
+    kickMusicOnFirstGesture();
+    connectWs();
 }
 
 function clampFloorNorm(nx, ny) {
