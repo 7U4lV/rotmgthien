@@ -1,15 +1,17 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-    <script async src="https://www.googletagmanager.com/gtm.js?id=G-CY773PL65W"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>index v10 - Không Gian Ngồi Thiền & Vipassana</title>
+    <title>ROTMGTHIEN · Không Gian Ngồi Thiền & Vipassana</title>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-CY773PL65W"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-CY773PL65W');
+    </script>
     <style>
         * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
         html, body {
@@ -37,17 +39,17 @@
         }
         #hud-mini {
             position: absolute; top: 10px; left: 10px; z-index: 15;
-            background: rgba(10,14,10,0.78); border: 1px solid rgba(255,255,255,0.16);
+            background: rgba(10,14,10,0.72); border: 1px solid rgba(255,255,255,0.14);
             border-radius: 7px; padding: 6px 10px; font-size: 11px; line-height: 1.45;
-            pointer-events: none; max-width: 240px;
+            pointer-events: none; max-width: 230px;
         }
         #icon-bar-top {
             position: absolute; top: 10px; right: 10px; z-index: 20;
-            display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: 230px;
+            display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: 210px;
         }
         .icon-btn {
             width: 34px; height: 34px; border-radius: 8px;
-            background: rgba(18,24,18,0.88); border: 1px solid rgba(244,208,63,0.65);
+            background: rgba(18,24,18,0.86); border: 1px solid rgba(244,208,63,0.62);
             color: #f4d03f; font-size: 13px; cursor: pointer;
             display: flex; align-items: center; justify-content: center;
         }
@@ -55,7 +57,7 @@
         .icon-btn.muted { opacity: 0.65; color: #ccc; border-color: rgba(255,255,255,0.22); }
 
         #guide-drawer {
-            position: absolute; top: 52px; left: 10px; width: min(380px, calc(100vw - 20px)); z-index: 26;
+            position: absolute; top: 52px; left: 10px; width: min(370px, calc(100vw - 20px)); z-index: 26;
             max-height: 62%; display: none; flex-direction: column; gap: 6px;
             background: rgba(10, 14, 10, 0.94); border: 1px solid #f4d03f;
             border-radius: 9px; padding: 10px; font-size: 11px;
@@ -77,7 +79,7 @@
 
         #test-panel {
             position: absolute; top: 52px; right: 10px; z-index: 27;
-            width: 216px; display: none; flex-direction: column; gap: 5px;
+            width: 210px; display: none; flex-direction: column; gap: 5px;
             background: rgba(12, 16, 12, 0.94); border: 1px solid #f4d03f;
             border-radius: 8px; padding: 8px; font-size: 10px;
         }
@@ -87,37 +89,17 @@
             background: #232d21; border: 1px solid #4d5e48; color: #e8efe5;
             border-radius: 4px; padding: 5px 2px; font-family: inherit; font-size: 10px; cursor: pointer;
         }
-        .t-btn.active { background: #d4af37; color: #111; font-weight: bold; }
 
-        #chat-dock {
-            position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
-            width: min(520px, calc(100vw - 20px)); z-index: 20;
-            display: none; flex-direction: column; gap: 5px;
-            background: rgba(0, 0, 0, 0.42); border: 1px solid rgba(255,255,255,0.18);
-            padding: 7px; border-radius: 9px;
+        #tip-banner {
+            position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+            width: min(500px, calc(100vw - 24px)); z-index: 18;
+            display: none; flex-direction: column; gap: 3px;
+            background: rgba(10, 14, 10, 0.66); border: 1px solid rgba(244, 208, 63, 0.35);
+            border-radius: 8px; padding: 7px 11px; font-size: 11px; line-height: 1.4;
+            cursor: pointer;
         }
-        #chat-header {
-            display: flex; align-items: center; justify-content: space-between;
-            font-size: 10px; color: #dce6d8;
-        }
-        #chat-log {
-            max-height: 76px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px;
-            padding-right: 2px; touch-action: pan-y; -webkit-overflow-scrolling: touch;
-        }
-        #chat-log.expanded { max-height: 180px; }
-        .chat-item {
-            font-size: 11px; line-height: 1.32; padding: 2px 6px;
-            background: rgba(0, 0, 0, 0.30); border-radius: 4px; word-break: break-word;
-            transition: opacity 0.4s;
-        }
-        .chat-item.fading { opacity: 0.25; }
-        .chat-input-row { display: flex; gap: 6px; align-items: center; }
-        #chat-input {
-            flex: 1; min-width: 0; background: rgba(12, 16, 12, 0.74); border: 1px solid #485644;
-            color: #fff; padding: 6px 9px; border-radius: 6px;
-            font-family: inherit; font-size: 12px; outline: none; user-select: text;
-        }
-        #chat-input:focus { border-color: #f4d03f; }
+        #tip-banner-title { color: #ffe082; font-weight: bold; font-size: 10px; }
+        #tip-banner-body { color: #eef3eb; }
 
         #login-screen {
             position: absolute; inset: 0; background: rgba(10,14,10,0.96);
@@ -168,7 +150,7 @@
             <div id="hud-clock" style="color:#f4d03f;font-weight:bold;">00:00</div>
             <div id="hud-scene" style="color:#ffe082;">Hoàng Hôn Vách Núi</div>
             <div id="hud-online" style="color:#81c784;">● 1 / 20</div>
-            <div id="hud-med" style="color:#ffcc80;">Trạng thái: Tĩnh lặng</div>
+            <div id="hud-med" style="color:#ffcc80;">Trạng thái: Đứng tĩnh</div>
         </div>
 
         <div id="icon-bar-top">
@@ -176,9 +158,9 @@
                 onpointerenter="showTip(this)" onpointerleave="hideTip()" onclick="toggleMeditate()">🧘</button>
             <button id="btn-bg" class="icon-btn" data-tip="Đổi nền cảnh"
                 onpointerenter="showTip(this)" onpointerleave="hideTip()" onclick="cycleScene()">🏞️</button>
-            <button id="btn-guide" class="icon-btn" data-tip="Hướng dẫn thiền"
+            <button id="btn-guide" class="icon-btn" data-tip="Tip & Hướng dẫn thiền"
                 onpointerenter="showTip(this)" onpointerleave="hideTip()" onclick="toggleGuideDrawer()">📜</button>
-            <button id="btn-music" class="icon-btn" data-tip="Nhạc YouTube [M]"
+            <button id="btn-music" class="icon-btn" data-tip="Nhạc thiền [M]"
                 onpointerenter="showTip(this)" onpointerleave="hideTip()" onclick="toggleMusic()">🎵</button>
             <button id="btn-test" class="icon-btn" data-tip="Test mốc thiền"
                 onpointerenter="showTip(this)" onpointerleave="hideTip()" onclick="toggleTestPanel()">Test</button>
@@ -189,9 +171,9 @@
             ontouchstart="event.stopPropagation()"
             ontouchmove="event.stopPropagation()">
             <div class="drawer-tabs">
-                <button class="d-tab active" id="gtab-sit" onclick="switchGuideTab('sit')">Ngồi Thiền</button>
+                <button class="d-tab active" id="gtab-sit" onclick="switchGuideTab('sit')">Tip Thiền</button>
                 <button class="d-tab" id="gtab-vipassana" onclick="switchGuideTab('vipassana')">Vipassana</button>
-                <button class="d-tab" id="gtab-scenes" onclick="switchGuideTab('scenes')">Chọn Nền</button>
+                <button class="d-tab" id="gtab-scenes" onclick="switchGuideTab('scenes')">Nền Cảnh</button>
             </div>
             <div id="guide-content"></div>
         </div>
@@ -216,13 +198,13 @@
 
         <div id="login-screen">
             <div id="login-box">
-                <h2 class="title-txt">index v10 · THIỀN &amp; VIPASSANA</h2>
+                <h2 class="title-txt">ROTMGTHIEN · TĨNH LẶNG & THIỀN</h2>
                 <div class="creator-row">
                     <div class="preview-box">
                         <canvas id="previewCanvas" width="94" height="118"></canvas>
                     </div>
                     <div style="flex:1;min-width:0;">
-                        <span class="opt-label">Giới tính (Nam / Nữ rõ nét)</span>
+                        <span class="opt-label">Giới tính</span>
                         <div class="btn-row" id="gender-row">
                             <button class="mini-btn active" onclick="setGender('male', this)">Nam</button>
                             <button class="mini-btn" onclick="setGender('female', this)">Nữ</button>
@@ -235,38 +217,26 @@
                 <div class="btn-row" id="hair-row"></div>
                 <span class="opt-label">Y phục</span>
                 <div class="btn-row" id="outfit-row"></div>
-                <span class="opt-label">Bối cảnh khởi đầu</span>
+                <span class="opt-label">Bối cảnh</span>
                 <div class="btn-row" id="scene-row"></div>
                 <span class="opt-label">Tên</span>
                 <input type="text" id="name-input" maxlength="14" value="Hành Giả">
-                <button class="go-btn" onclick="enterGame()">BƯỚC VÀO NGỒI THIỀN</button>
+                <button class="go-btn" onclick="enterGame()">BƯỚC VÀO KHÔNG GIAN THIỀN</button>
             </div>
         </div>
 
         <canvas id="gameCanvas"></canvas>
 
-        <div id="chat-dock"
-            onpointerdown="event.stopPropagation()"
-            ontouchstart="event.stopPropagation()"
-            ontouchmove="event.stopPropagation()">
-            <div id="chat-header">
-                <span>Trao đổi chánh niệm (60s · Tối đa 20 người)</span>
-                <button id="btn-chat-expand" class="mini-btn" onclick="toggleChatExpand()" title="Mở rộng / Thu gọn">▲</button>
-            </div>
-            <div id="chat-log"
-                onpointerdown="event.stopPropagation()"
-                ontouchstart="event.stopPropagation()"
-                ontouchmove="event.stopPropagation()"></div>
-            <div class="chat-input-row">
-                <input type="text" id="chat-input" maxlength="60" placeholder="Chia sẻ hơi thở / quán chiếu..." onkeydown="onChatKey(event)">
-                <button class="icon-btn" data-tip="Gửi [Enter]"
-                    onpointerenter="showTip(this)" onpointerleave="hideTip()" onclick="sendChat()">💬</button>
-            </div>
+        <div id="tip-banner" onclick="nextTipBanner()" title="Bấm để xem tip tiếp theo">
+            <div id="tip-banner-title">TIP THIỀN</div>
+            <div id="tip-banner-body"></div>
         </div>
     </div>
 
 <script>
-// --- 1. CẤU HÌNH NHÂN VẬT (NAM / NỮ RÕ RÀNG, 5 KIỂU TÓC RIÊNG) & BỐI CẢNH ---
+// ============================================================================
+// 1. MODULE CONFIG, SCENES & TIPS (Sẵn sàng đồng bộ từ nguồn động ở Chặng 2)
+// ============================================================================
 const SKIN_LIST = ['#f4b084', '#ffdfb8', '#e2ac6b', '#c48341', '#8a5224'];
 const HAIR_MALE = ['Tóc Ngắn', 'Rẽ Ngôi', 'Búi Đỉnh', 'Vuốt Nhẹ', 'Đầu Trọc'];
 const HAIR_FEMALE = ['Tóc Rủ Vai', 'Tóc Dài', 'Búi Cao', 'Hai Bím', 'Tóc Tém'];
@@ -279,9 +249,8 @@ const OUTFIT_LIST = [
 
 const SCENES = [
     {
-        id: 0,
-        name: 'Hoàng Hôn Vách Núi',
-        desc: 'Hiên gỗ nhìn ra mặt nước ánh chiều, vách núi đá vôi, tháp bên núi và hoa rơi — không có bóng người nền.',
+        id: 0, name: 'Hoàng Hôn Vách Núi',
+        desc: 'Hiên gỗ nhìn ra mặt nước ánh chiều, gió nhẹ qua tán cây và cánh hoa rơi.',
         skyTop: '#3b242a', skyMid: '#c96a43', skyBot: '#f5b064',
         sunCol: '#fff3b0', sunX: 0.72, sunY: 0.42,
         waterTop: '#244759', waterBot: '#6b4c3d', reflection: 'rgba(255, 200, 120, 0.34)',
@@ -291,9 +260,8 @@ const SCENES = [
         breeze: 1.0, waterfall: false
     },
     {
-        id: 1,
-        name: 'Bình Minh Sương Mù',
-        desc: 'Ánh sáng ban mai dịu nhẹ trải qua vách đá và mặt nước tĩnh lặng, gió thổi nhẹ qua tán cây.',
+        id: 1, name: 'Bình Minh Sương Mù',
+        desc: 'Ánh sáng ban mai dịu nhẹ trải qua vách đá và mặt nước tĩnh lặng.',
         skyTop: '#2f4b63', skyMid: '#8fb4c9', skyBot: '#f7dec2',
         sunCol: '#fffde7', sunX: 0.66, sunY: 0.38,
         waterTop: '#29576b', waterBot: '#5b828c', reflection: 'rgba(255, 245, 210, 0.30)',
@@ -303,9 +271,8 @@ const SCENES = [
         breeze: 0.85, waterfall: false
     },
     {
-        id: 2,
-        name: 'Đêm Trăng Thiền Tĩnh',
-        desc: 'Ánh trăng bạc soi xuống mặt hồ và vách núi, đèn lồng đá tỏa sáng ấm áp giữa không gian yên tĩnh.',
+        id: 2, name: 'Đêm Trăng Thiền Tĩnh',
+        desc: 'Ánh trăng bạc soi xuống mặt hồ và vách núi, đèn lồng đá tỏa sáng ấm áp.',
         skyTop: '#0b1320', skyMid: '#182b42', skyBot: '#2d4661',
         sunCol: '#fff9c4', sunX: 0.74, sunY: 0.33,
         waterTop: '#0d1e30', waterBot: '#18334d', reflection: 'rgba(210, 235, 255, 0.24)',
@@ -315,9 +282,8 @@ const SCENES = [
         breeze: 0.7, waterfall: false
     },
     {
-        id: 3,
-        name: 'Thác Nước Rừng Xanh',
-        desc: 'Dòng thác trắng đổ bên vách núi, rừng xanh rì rào theo gió giúp tâm an trú dễ dàng.',
+        id: 3, name: 'Thác Nước Rừng Xanh',
+        desc: 'Dòng thác trắng đổ bên vách núi, rừng xanh rì rào theo gió giúp tâm an trú.',
         skyTop: '#234a54', skyMid: '#568d8c', skyBot: '#b8d8be',
         sunCol: '#fff8d6', sunX: 0.68, sunY: 0.40,
         waterTop: '#1e5c6b', waterBot: '#3c8a94', reflection: 'rgba(215, 250, 235, 0.28)',
@@ -328,25 +294,6 @@ const SCENES = [
     }
 ];
 
-let VIEW_W = 960;
-let VIEW_H = 540;
-const ROOM_ID = 'rotmgthien_v10';
-const WS_URL = `wss://rotmgthien-ws.tuananh-som2.workers.dev/?room=${ROOM_ID}`;
-const MAX_ROOM_PEOPLE = 20;
-const MAX_CONNS = MAX_ROOM_PEOPLE - 1;
-const CHAT_TTL_MS = 60000;
-
-let currentSceneId = 0;
-let cfg = {
-    gender: 'male',
-    skin: SKIN_LIST[0],
-    hairStyle: 1,
-    hairColor: '#1a2024',
-    hairShade: '#3d5059',
-    outfitId: 0
-};
-
-// --- 2. HƯỚNG DẪN TU TẬP NGỒI THIỀN & VIPASSANA ---
 const SIT_GUIDES = [
     {
         title: '1. Tư Thế Ngồi Thiền Vững Chãi',
@@ -383,7 +330,32 @@ const VIPASSANA_GUIDES = [
     }
 ];
 
-// --- 3. TOOLTIP, NGĂN KÉO HƯỚNG DẪN & TEST ---
+const QUICK_TIPS = [
+    { title: 'TIP HƠI THỞ', body: 'Thở vào biết rõ đang thở vào, thở ra biết rõ đang thở ra — không cần ép nhịp thở.' },
+    { title: 'TIP TƯ THẾ', body: 'Giữ cột sống thẳng tự nhiên, thả lỏng vai và trán; khi mỏi chỉ ghi nhận cảm giác vô thường.' },
+    { title: 'TIP TĨNH LẶNG', body: 'Bấm 🧘 hoặc [Space] để ngồi thiền. Khi tâm phóng dật, nhẹ nhàng quay về hơi thở mà không tự trách.' }
+];
+
+let VIEW_W = 960;
+let VIEW_H = 540;
+const ROOM_ID = 'rotmgthien_v10';
+const WS_URL = `wss://rotmgthien-ws.tuananh-som2.workers.dev/?room=${ROOM_ID}`;
+const MAX_ROOM_PEOPLE = 20;
+const MAX_CONNS = MAX_ROOM_PEOPLE - 1;
+
+let currentSceneId = 0;
+let cfg = {
+    gender: 'male',
+    skin: SKIN_LIST[0],
+    hairStyle: 1,
+    hairColor: '#1a2024',
+    hairShade: '#3d5059',
+    outfitId: 0
+};
+
+// ============================================================================
+// 2. UI DRAWER, TOOLTIP & QUICK TIP BANNER
+// ============================================================================
 const tipEl = document.getElementById('ui-tooltip');
 let tipTimer = null;
 function showTip(el) {
@@ -456,6 +428,17 @@ function renderGuideContent() {
     }
 }
 
+let tipBannerIdx = 0;
+function renderTipBanner() {
+    const item = QUICK_TIPS[tipBannerIdx % QUICK_TIPS.length];
+    document.getElementById('tip-banner-title').textContent = item.title;
+    document.getElementById('tip-banner-body').textContent = item.body;
+}
+function nextTipBanner() {
+    tipBannerIdx = (tipBannerIdx + 1) % QUICK_TIPS.length;
+    renderTipBanner();
+}
+
 let testMedMinutesOverride = null;
 function toggleTestPanel() {
     const p = document.getElementById('test-panel');
@@ -471,7 +454,9 @@ function resetTestOverride() {
     updateMedHUD();
 }
 
-// --- 4. NHẠC NỀN YOUTUBE TỰ CHẠY (hWUgdPhA5yQ TỪ GIÂY 7226) ---
+// ============================================================================
+// 3. AUDIO MODULE (NHẠC THIỀN YOUTUBE - TỰ CHẠY KHI CÓ TƯƠNG TÁC ĐẦU)
+// ============================================================================
 const YT_VIDEO_ID = 'hWUgdPhA5yQ';
 const YT_START_SEC = 7226;
 let ytPlayer = null, ytReady = false, isMusicOn = true, userInteracted = false;
@@ -507,7 +492,7 @@ function initYTPlayer() {
             onReady: (ev) => {
                 ytReady = true;
                 try {
-                    ev.target.setVolume(45);
+                    ev.target.setVolume(40);
                     ev.target.seekTo(YT_START_SEC, true);
                     if (isMusicOn) ev.target.playVideo();
                 } catch (_) {}
@@ -529,7 +514,7 @@ function kickMusicOnFirstGesture() {
     if (isMusicOn && ytReady && ytPlayer && typeof ytPlayer.playVideo === 'function') {
         try {
             ytPlayer.unMute();
-            ytPlayer.setVolume(45);
+            ytPlayer.setVolume(40);
             ytPlayer.playVideo();
         } catch (_) {}
     }
@@ -550,7 +535,7 @@ function toggleMusic() {
         try {
             if (isMusicOn) {
                 ytPlayer.unMute();
-                ytPlayer.setVolume(45);
+                ytPlayer.setVolume(40);
                 ytPlayer.playVideo();
             } else {
                 ytPlayer.pauseVideo();
@@ -561,7 +546,6 @@ function toggleMusic() {
 loadYouTubeAPI();
 syncMusicButton();
 
-// --- 5. ĐỒNG HỒ GIỜ VIỆT NAM (UTC+7) ---
 function getVNClock() {
     const d = new Date(Date.now() + 7 * 3600000);
     return {
@@ -571,7 +555,9 @@ function getVNClock() {
     };
 }
 
-// --- 6. NHÂN VẬT PIXEL ART ĐẸP, PHÂN BIỆT NAM / NỮ RÕ RÀNG ---
+// ============================================================================
+// 4. CHARACTER SPRITES, MINIMALIST AURA & BACKGROUND RENDERER
+// ============================================================================
 function createCharacterSprite(c, poseMode, stepFrame) {
     const W = 44, H = 58, S = 2;
     const cv = document.createElement('canvas');
@@ -777,7 +763,7 @@ const charCache = new Map();
 function getCharFrames(c) {
     const key = `${c.gender}|${c.skin}|${c.hairStyle}|${c.outfitId}`;
     if (charCache.has(key)) return charCache.get(key);
-    if (charCache.size > 200) charCache.delete(charCache.keys().next().value);
+    if (charCache.size > 160) charCache.delete(charCache.keys().next().value);
 
     const specs = [
         { mode: 'stand', step: 0, bob: 0 },
@@ -794,9 +780,9 @@ function getCharFrames(c) {
         const cx = cv.getContext('2d');
         cx.imageSmoothingEnabled = false;
 
-        cx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+        cx.fillStyle = 'rgba(0, 0, 0, 0.34)';
         cx.beginPath();
-        cx.ellipse(74, 122, sp.mode === 'meditate' ? 28 : 17, 5, 0, 0, Math.PI * 2);
+        cx.ellipse(74, 122, sp.mode === 'meditate' ? 26 : 16, 5, 0, 0, Math.PI * 2);
         cx.fill();
 
         const topY = Math.round(122 - spr.height + sp.bob);
@@ -888,7 +874,7 @@ function setGender(g, btn) {
     renderPreview();
 }
 
-// --- 7. HÀO QUANG NGỒI THIỀN ĐẸP (LẤY PHẦN ĐẦU LÀM TÂM ÁNH SÁNG) ---
+// Hào quang tối giản: một vòng ánh sáng dịu quanh đầu, nhịp thở chậm để mát máy
 let isMed = false, medStartAt = 0;
 function getEffectiveMedMinutes() {
     if (testMedMinutesOverride !== null) return testMedMinutesOverride;
@@ -897,76 +883,60 @@ function getEffectiveMedMinutes() {
 }
 
 function drawMeditationAura(ctx, headX, headY, mins, time) {
-    const breath = 0.94 + Math.sin(time * 0.0032) * 0.06;
-    const baseR = (28 + Math.min(26, mins * 0.36)) * breath;
+    const breath = 0.96 + Math.sin(time * 0.002) * 0.04;
+    const r = (26 + Math.min(18, mins * 0.25)) * breath;
 
     ctx.save();
     ctx.translate(Math.round(headX), Math.round(headY));
 
-    const grad = ctx.createRadialGradient(0, 0, 3, 0, 0, baseR * 1.48);
+    const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, r * 1.35);
     if (mins >= 60) {
-        grad.addColorStop(0, 'rgba(255, 252, 210, 0.92)');
-        grad.addColorStop(0.32, 'rgba(255, 224, 102, 0.60)');
-        grad.addColorStop(0.62, 'rgba(129, 212, 250, 0.36)');
-        grad.addColorStop(0.85, 'rgba(244, 143, 177, 0.20)');
+        grad.addColorStop(0, 'rgba(255, 250, 210, 0.72)');
+        grad.addColorStop(0.55, 'rgba(165, 214, 167, 0.32)');
         grad.addColorStop(1, 'rgba(255, 245, 157, 0)');
-    } else if (mins >= 30) {
-        grad.addColorStop(0, 'rgba(255, 250, 205, 0.86)');
-        grad.addColorStop(0.45, 'rgba(255, 213, 79, 0.50)');
-        grad.addColorStop(0.78, 'rgba(255, 167, 38, 0.24)');
-        grad.addColorStop(1, 'rgba(255, 167, 38, 0)');
-    } else if (mins >= 10) {
-        grad.addColorStop(0, 'rgba(255, 249, 196, 0.80)');
-        grad.addColorStop(0.55, 'rgba(255, 238, 88, 0.38)');
-        grad.addColorStop(1, 'rgba(255, 235, 59, 0)');
+    } else if (mins >= 20) {
+        grad.addColorStop(0, 'rgba(255, 245, 180, 0.68)');
+        grad.addColorStop(0.6, 'rgba(255, 213, 79, 0.28)');
+        grad.addColorStop(1, 'rgba(255, 213, 79, 0)');
     } else {
-        grad.addColorStop(0, 'rgba(255, 245, 157, 0.72)');
-        grad.addColorStop(0.6, 'rgba(255, 213, 79, 0.30)');
+        grad.addColorStop(0, 'rgba(255, 245, 157, 0.58)');
+        grad.addColorStop(0.65, 'rgba(255, 213, 79, 0.20)');
         grad.addColorStop(1, 'rgba(255, 213, 79, 0)');
     }
+
     ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.arc(0, 0, baseR * 1.48, 0, Math.PI * 2);
+    ctx.arc(0, 0, r * 1.35, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = mins >= 50 ? 'rgba(255, 245, 157, 0.75)' : 'rgba(255, 224, 130, 0.55)';
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = 'rgba(255, 236, 153, 0.55)';
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.arc(0, 0, baseR * 0.82, 0, Math.PI * 2);
+    ctx.arc(0, 0, r * 0.78, 0, Math.PI * 2);
     ctx.stroke();
-
-    const dotCount = mins >= 30 ? 8 : 5;
-    for (let i = 0; i < dotCount; i++) {
-        const ang = (i / dotCount) * Math.PI * 2 + time * 0.0011;
-        const rOrbit = baseR * 0.95 + Math.sin(time * 0.003 + i) * 3;
-        const dx = Math.round(Math.cos(ang) * rOrbit);
-        const dy = Math.round(Math.sin(ang) * rOrbit * 0.85);
-        ctx.fillStyle = (i % 2 === 0) ? '#fff9c4' : '#ffd54f';
-        ctx.fillRect(dx - 2, dy - 2, 4, 4);
-    }
 
     ctx.restore();
 }
 
-// --- 8. NỀN CẢNH FULL MÀN HÌNH NHƯ ẢNH (BỎ HÌNH NGƯỜI) + CÂY & LÁ LAY ĐỘNG THEO GIÓ ---
+// Nền cảnh tối giản + gió nhẹ, tiết chế số lượng cánh hoa để đỡ tải GPU
 const FALLING_PETALS = [];
-for (let i = 0; i < 28; i++) {
+for (let i = 0; i < 16; i++) {
     FALLING_PETALS.push({
-        nx: ((i * 67) % 1000) / 1000,
-        ny: 0.34 + (((i * 113) % 620) / 1000),
-        speedY: 0.00045 + (i % 4) * 0.00014,
-        phase: i * 0.7,
+        nx: ((i * 73) % 1000) / 1000,
+        ny: 0.34 + (((i * 127) % 620) / 1000),
+        speedY: 0.00042 + (i % 3) * 0.00012,
+        phase: i * 0.8,
         size: (i % 2 === 0) ? 3 : 2
     });
 }
 
-function drawBackgroundScene(ctx, sc, time) {
+function drawBackgroundScene(ctx, sc, time, lowPowerMode) {
     const W = VIEW_W;
     const H = VIEW_H;
     const horizonY = Math.round(H * 0.42);
     const floorTopY = Math.round(H * 0.62);
-    const wind = Math.sin(time * 0.0016 * sc.breeze);
-    const gust = Math.sin(time * 0.0007 * sc.breeze + 1.4);
+    const wind = lowPowerMode ? 0 : Math.sin(time * 0.0014 * sc.breeze);
+    const gust = lowPowerMode ? 0 : Math.sin(time * 0.0006 * sc.breeze + 1.4);
 
     const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY + 30);
     skyGrad.addColorStop(0, sc.skyTop);
@@ -977,12 +947,6 @@ function drawBackgroundScene(ctx, sc, time) {
 
     const sunPx = Math.round(W * sc.sunX);
     const sunPy = Math.round(H * sc.sunY);
-    const sunGlow = ctx.createRadialGradient(sunPx, sunPy, 6, sunPx, sunPy, Math.round(Math.min(W, H) * 0.22));
-    sunGlow.addColorStop(0, 'rgba(255, 248, 200, 0.78)');
-    sunGlow.addColorStop(1, 'rgba(255, 220, 140, 0)');
-    ctx.fillStyle = sunGlow;
-    ctx.beginPath(); ctx.arc(sunPx, sunPy, Math.round(Math.min(W, H) * 0.22), 0, Math.PI * 2); ctx.fill();
-
     ctx.fillStyle = sc.sunCol;
     ctx.beginPath(); ctx.arc(sunPx, sunPy, 18, 0, Math.PI * 2); ctx.fill();
 
@@ -993,10 +957,11 @@ function drawBackgroundScene(ctx, sc, time) {
     ctx.fillRect(0, horizonY, W, floorTopY - horizonY + 12);
 
     ctx.fillStyle = sc.reflection;
-    for (let ry = horizonY + 16; ry < floorTopY - 6; ry += 10) {
-        const w = 16 + ((ry * 7) % 44);
-        const rx = sunPx - Math.round(w / 2) + Math.round(Math.sin(time * 0.002 + ry) * 10);
-        ctx.fillRect(rx, ry, w, 4);
+    for (let ry = horizonY + 18; ry < floorTopY - 8; ry += 14) {
+        const w = 18 + ((ry * 7) % 36);
+        const sway = lowPowerMode ? 0 : Math.round(Math.sin(time * 0.0016 + ry) * 7);
+        const rx = sunPx - Math.round(w / 2) + sway;
+        ctx.fillRect(rx, ry, w, 3);
     }
 
     const peakX = Math.round(W * 0.45);
@@ -1050,9 +1015,9 @@ function drawBackgroundScene(ctx, sc, time) {
     ctx.fill();
 
     if (sc.waterfall) {
-        ctx.fillStyle = 'rgba(225, 250, 255, 0.55)';
+        ctx.fillStyle = 'rgba(225, 250, 255, 0.52)';
         const wfX = rightCliffX + Math.round(W * 0.06);
-        const shimmer = Math.round(Math.sin(time * 0.008) * 2);
+        const shimmer = lowPowerMode ? 0 : Math.round(Math.sin(time * 0.006) * 2);
         ctx.fillRect(wfX + shimmer, Math.round(H * 0.43), 8, floorTopY - Math.round(H * 0.43));
         ctx.fillRect(wfX + 16 - shimmer, Math.round(H * 0.46), 6, floorTopY - Math.round(H * 0.46));
     }
@@ -1094,7 +1059,7 @@ function drawBackgroundScene(ctx, sc, time) {
     ctx.fillRect(0, Math.round(H * 0.12), porchW, floorTopY - Math.round(H * 0.10));
     ctx.fillRect(0, Math.round(H * 0.12), Math.round(W * 0.34), 32);
     for (let wy = Math.round(H * 0.20); wy < floorTopY - 30; wy += 66) {
-        ctx.fillStyle = 'rgba(255, 195, 120, 0.22)';
+        ctx.fillStyle = 'rgba(255, 195, 120, 0.20)';
         ctx.fillRect(14, wy, porchW - 28, 46);
         ctx.strokeStyle = sc.deckDark;
         ctx.lineWidth = 3;
@@ -1103,7 +1068,7 @@ function drawBackgroundScene(ctx, sc, time) {
 
     const lx = Math.round(W * 0.58);
     const ly = floorTopY + Math.round((H - floorTopY) * 0.20);
-    ctx.fillStyle = 'rgba(0,0,0,0.34)';
+    ctx.fillStyle = 'rgba(0,0,0,0.32)';
     ctx.beginPath(); ctx.ellipse(lx, ly + 28, 22, 6, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = sc.cliffCol;
     ctx.fillRect(lx - 14, ly + 20, 28, 7);
@@ -1137,7 +1102,7 @@ function drawBackgroundScene(ctx, sc, time) {
     ctx.quadraticCurveTo(treeBaseX + 36, Math.round(H * 0.43), crownX, crownY);
     ctx.stroke();
 
-    const branchSway = wind * 8 + gust * 3;
+    const branchSway = wind * 7 + gust * 2.5;
     ctx.strokeStyle = sc.deckMain;
     ctx.lineWidth = 5;
     ctx.beginPath();
@@ -1146,40 +1111,44 @@ function drawBackgroundScene(ctx, sc, time) {
     ctx.stroke();
 
     const clusters = [
-        { x: crownX, y: crownY - 10, r: 42, amp: 6 },
-        { x: crownX + 62, y: crownY + 14, r: 34, amp: 8 },
-        { x: crownX + 122, y: crownY + 40, r: 28, amp: 10 },
-        { x: crownX - 54, y: crownY + 34, r: 30, amp: 5 },
-        { x: rightCliffX + 36, y: floorTopY - 26, r: 36, amp: 7 },
-        { x: rightCliffX + 84, y: floorTopY - 12, r: 32, amp: 8 }
+        { x: crownX, y: crownY - 10, r: 42, amp: 5 },
+        { x: crownX + 62, y: crownY + 14, r: 34, amp: 7 },
+        { x: crownX + 122, y: crownY + 40, r: 28, amp: 8 },
+        { x: crownX - 54, y: crownY + 34, r: 30, amp: 4 },
+        { x: rightCliffX + 36, y: floorTopY - 26, r: 36, amp: 6 },
+        { x: rightCliffX + 84, y: floorTopY - 12, r: 32, amp: 7 }
     ];
     clusters.forEach((cl, idx) => {
-        const dx = Math.round(wind * cl.amp * (0.7 + (idx % 3) * 0.25));
-        const dy = Math.round(Math.sin(time * 0.002 + idx) * 2.5);
+        const dx = Math.round(wind * cl.amp * (0.7 + (idx % 3) * 0.2));
+        const dy = lowPowerMode ? 0 : Math.round(Math.sin(time * 0.0016 + idx) * 2);
         ctx.fillStyle = sc.foliageMain;
         ctx.beginPath(); ctx.arc(cl.x + dx, cl.y + dy, cl.r, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = sc.foliageHi;
         ctx.beginPath(); ctx.arc(cl.x + dx - 5, cl.y + dy - 5, Math.round(cl.r * 0.62), 0, Math.PI * 2); ctx.fill();
     });
 
-    for (let i = 0; i < FALLING_PETALS.length; i++) {
-        const p = FALLING_PETALS[i];
-        p.ny += p.speedY;
-        if (p.ny > 0.98) p.ny = 0.34;
-        const px = Math.round(p.nx * W + Math.sin(time * 0.0018 + p.phase) * (16 * sc.breeze));
-        const py = Math.round(p.ny * H);
-        ctx.fillStyle = sc.petalCol;
-        ctx.fillRect(px, py, p.size, p.size);
+    if (!lowPowerMode) {
+        for (let i = 0; i < FALLING_PETALS.length; i++) {
+            const p = FALLING_PETALS[i];
+            p.ny += p.speedY;
+            if (p.ny > 0.98) p.ny = 0.34;
+            const px = Math.round(p.nx * W + Math.sin(time * 0.0016 + p.phase) * (14 * sc.breeze));
+            const py = Math.round(p.ny * H);
+            ctx.fillStyle = sc.petalCol;
+            ctx.fillRect(px, py, p.size, p.size);
+        }
     }
 }
 
-// --- 9. ĐIỀU KHIỂN & MẠNG WEBSOCKET (TỐI ĐA 20 NGƯỜI, ĐỒNG BỘ TÊN ROTMGTHIEN) ---
+// ============================================================================
+// 5. CONTROLS, WEBSOCKET SYNC & OPTIMIZED LOOP
+// ============================================================================
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d', { alpha: false });
 
 let myName = 'Hành Giả';
 let myNX = 0.50, myNY = 0.78, tNX = 0.50, tNY = 0.78;
-let walk = 0, chatMsg = '', chatTicks = 0;
+let walk = 0, wsDirty = false, lastSentAt = 0;
 const keys = {};
 
 function resizeCanvas() {
@@ -1199,7 +1168,6 @@ window.addEventListener('keydown', e => {
     keys[k] = true;
     if (e.code === 'Space') { e.preventDefault(); toggleMeditate(); }
     else if (k === 'm') toggleMusic();
-    else if (e.key === 'Enter') document.getElementById('chat-input').focus();
 });
 window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 
@@ -1214,10 +1182,10 @@ function updateMedHUD() {
     const el = document.getElementById('hud-med');
     if (!el) return;
     if (!isMed) {
-        el.textContent = 'Trạng thái: Tĩnh lặng';
+        el.textContent = walk > 0.01 ? 'Trạng thái: Đang đi' : 'Trạng thái: Đứng tĩnh';
     } else {
         const m = Math.floor(getEffectiveMedMinutes());
-        el.textContent = `Đang ngồi thiền: ${m} phút`;
+        el.textContent = `Ngồi thiền: ${m} phút`;
     }
 }
 
@@ -1227,60 +1195,15 @@ function toggleMeditate() {
     if (isMed) {
         tNX = myNX;
         tNY = myNY;
+        walk = 0;
         medStartAt = Date.now();
     } else {
         medStartAt = 0;
         if (testMedMinutesOverride !== null) testMedMinutesOverride = 0;
     }
+    wsDirty = true;
     updateMedHUD();
 }
-
-const chatLogEl = document.getElementById('chat-log');
-let chatExpanded = false;
-const chatEntries = [];
-
-function toggleChatExpand() {
-    chatExpanded = !chatExpanded;
-    chatLogEl.classList.toggle('expanded', chatExpanded);
-    document.getElementById('btn-chat-expand').textContent = chatExpanded ? '▼' : '▲';
-}
-
-function pushChatLine(sender, text) {
-    const clean = String(text || '').trim();
-    if (!clean) return;
-    chatEntries.push({ sender, text: clean, createdAt: Date.now() });
-    if (chatEntries.length > 60) chatEntries.shift();
-    renderChatLog();
-}
-
-function renderChatLog() {
-    const now = Date.now();
-    while (chatEntries.length > 0 && now - chatEntries[0].createdAt > CHAT_TTL_MS) {
-        chatEntries.shift();
-    }
-    chatLogEl.innerHTML = '';
-    chatEntries.forEach(item => {
-        const age = now - item.createdAt;
-        const div = document.createElement('div');
-        div.className = 'chat-item' + (age > CHAT_TTL_MS - 8000 ? ' fading' : '');
-        div.textContent = `${item.sender}: ${item.text}`;
-        chatLogEl.appendChild(div);
-    });
-    chatLogEl.scrollTop = chatLogEl.scrollHeight;
-}
-
-function sendChat() {
-    const inp = document.getElementById('chat-input');
-    const v = inp.value.trim();
-    if (v) {
-        chatMsg = v;
-        chatTicks = 300;
-        pushChatLine(myName, v);
-    }
-    inp.value = '';
-    inp.blur();
-}
-function onChatKey(e) { if (e.key === 'Enter') sendChat(); }
 
 let ws = null, myWsId = '', wsSyncTimer = null, wsRetryMs = 1000;
 const remotes = {};
@@ -1296,6 +1219,23 @@ function sendWs(payload) {
         try { ws.send(JSON.stringify(payload)); } catch (_) {}
     }
 }
+function flushMyState(force = false) {
+    const now = Date.now();
+    // Khi đang ngồi thiền đứng yên: chỉ gửi nhịp giữ trạng thái mỗi ~8s (trừ khi vừa bấm thiền/đổi trạng thái)
+    const minGap = isMed ? 8000 : 180;
+    if (!force && !wsDirty && now - lastSentAt < minGap) return;
+    if (!force && isMed && !wsDirty && now - lastSentAt < 8000) return;
+
+    lastSentAt = now;
+    wsDirty = false;
+    sendWs({
+        t: 'move',
+        nx: Math.round(myNX * 1000),
+        ny: Math.round(myNY * 1000),
+        med: isMed,
+        mm: Math.floor(getEffectiveMedMinutes())
+    });
+}
 
 function connectWs() {
     if (ws && ws.readyState <= 1) return;
@@ -1304,6 +1244,7 @@ function connectWs() {
     ws.onopen = () => {
         wsRetryMs = 1000;
         sendWs({ t: 'join', n: myName, c: cfg });
+        lastSentAt = Date.now();
         startWsSync();
     };
 
@@ -1350,7 +1291,6 @@ function upsertRemote(p) {
             tnx: rnx, tny: rny,
             med: !!p.med,
             walk: 0,
-            chat: p.chat || '',
             medMins: p.mm || 0
         };
     } else {
@@ -1360,29 +1300,19 @@ function upsertRemote(p) {
         rp.tny = rny;
         rp.med = !!p.med;
         rp.medMins = p.mm || 0;
-        if (p.chat && p.chat !== rp.chat) pushChatLine(rp.name, p.chat);
-        rp.chat = p.chat || '';
     }
 }
 
 function startWsSync() {
     if (wsSyncTimer) return;
-    wsSyncTimer = setInterval(() => {
-        sendWs({
-            t: 'move',
-            nx: Math.round(myNX * 1000),
-            ny: Math.round(myNY * 1000),
-            med: isMed,
-            mm: Math.floor(getEffectiveMedMinutes()),
-            ch: chatMsg
-        });
-    }, 180);
+    wsSyncTimer = setInterval(() => flushMyState(false), 220);
 }
 
 function enterGame() {
     myName = (document.getElementById('name-input').value || '').trim() || 'Hành Giả';
     document.getElementById('login-screen').style.display = 'none';
-    document.getElementById('chat-dock').style.display = 'flex';
+    document.getElementById('tip-banner').style.display = 'flex';
+    renderTipBanner();
     kickMusicOnFirstGesture();
     connectWs();
 }
@@ -1395,6 +1325,7 @@ function clampFloorNorm(nx, ny) {
 }
 
 function stepSim() {
+    let moved = false;
     if (!isMed) {
         let vx = 0, vy = 0;
         if (keys['w'] || keys['arrowup']) vy -= 1;
@@ -1408,6 +1339,7 @@ function stepSim() {
             myNX = next.nx; myNY = next.ny;
             tNX = myNX; tNY = myNY;
             walk += 0.24;
+            moved = true;
         } else {
             const clamped = clampFloorNorm(tNX, tNY);
             tNX = clamped.nx; tNY = clamped.ny;
@@ -1418,11 +1350,13 @@ function stepSim() {
                 myNX += ((dx / d) * 3.2) / VIEW_W;
                 myNY += ((dy / d) * 3.2) / VIEW_H;
                 walk += 0.24;
+                moved = true;
             } else {
                 walk = 0;
             }
         }
     }
+    if (moved) wsDirty = true;
 
     for (const id in remotes) {
         const rp = remotes[id];
@@ -1433,8 +1367,6 @@ function stepSim() {
             rp.nx = rp.tnx; rp.ny = rp.tny; rp.walk = 0;
         }
     }
-
-    if (chatTicks > 0 && --chatTicks === 0) chatMsg = '';
 }
 
 function drawPerson(ctx, e, t) {
@@ -1457,30 +1389,20 @@ function drawPerson(ctx, e, t) {
         ctx.fillStyle = '#ffeb3b';
         ctx.fillText(e.name, rx, Math.max(16, headCy - 18));
     }
-
-    if (e.chat) {
-        ctx.font = '11px "Courier New", monospace';
-        ctx.textAlign = 'center';
-        const w = Math.max(ctx.measureText(e.chat).width + 12, 32);
-        const by = Math.max(24, headCy - 38);
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
-        ctx.fillRect(Math.round(rx - w / 2), by, Math.round(w), 18);
-        ctx.fillStyle = '#fff59d';
-        ctx.fillText(e.chat, rx, by + 13);
-    }
 }
 
-let lastChatClean = 0, lastHudTick = 0;
+let lastHudTick = 0, lastMedRender = 0;
 const actors = [];
 
 function loop(now) {
     requestAnimationFrame(loop);
     if (document.hidden) return;
 
-    if (now - lastChatClean >= 5000) {
-        lastChatClean = now;
-        renderChatLog();
-    }
+    // Khi đang ngồi thiền tĩnh tại, giới hạn nhịp vẽ lại nền/hào quang ~20fps để máy mát hơn
+    const sittingStill = isMed && Object.keys(remotes).length === 0;
+    if (sittingStill && now - lastMedRender < 48) return;
+    lastMedRender = now;
+
     if (now - lastHudTick >= 1000) {
         lastHudTick = now;
         document.getElementById('hud-clock').textContent = getVNClock().label;
@@ -1490,12 +1412,12 @@ function loop(now) {
     stepSim();
 
     const sc = SCENES[currentSceneId] || SCENES[0];
-    drawBackgroundScene(ctx, sc, now);
+    drawBackgroundScene(ctx, sc, now, sittingStill);
 
     actors.length = 0;
     actors.push({
         nx: myNX, ny: myNY, name: myName, cfg,
-        med: isMed, walk, chat: chatMsg,
+        med: isMed, walk,
         medMins: getEffectiveMedMinutes()
     });
     for (const id in remotes) {
