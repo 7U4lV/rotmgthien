@@ -45,16 +45,30 @@
         }
         #icon-bar-top {
             position: absolute; top: 10px; right: 10px; z-index: 20;
-            display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: 210px;
+            display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: 225px;
         }
         .icon-btn {
             width: 34px; height: 34px; border-radius: 8px;
             background: rgba(18,24,18,0.86); border: 1px solid rgba(244,208,63,0.62);
             color: #f4d03f; font-size: 13px; cursor: pointer;
             display: flex; align-items: center; justify-content: center;
+            transition: opacity 0.2s ease, transform 0.12s ease, background-color 0.15s ease;
         }
+        .icon-btn:active { transform: scale(0.95); }
         .icon-btn.active { background: #2e7d32; border-color: #a5d6a7; color: #fff; }
         .icon-btn.muted { opacity: 0.65; color: #ccc; border-color: rgba(255,255,255,0.22); }
+
+        /* Nút Namaste: mờ nhẹ khi hồi chiêu 10s; ẩn 100% khi đang ngồi thiền */
+        #btn-namaste.cooldown,
+        #btn-namaste:disabled {
+            opacity: 0.42;
+            cursor: not-allowed;
+            pointer-events: none;
+            filter: saturate(0.65);
+        }
+        #btn-namaste.med-hidden {
+            display: none !important;
+        }
 
         #guide-drawer {
             position: absolute; top: 52px; left: 10px; width: min(370px, calc(100vw - 20px)); z-index: 26;
@@ -154,6 +168,8 @@
         </div>
 
         <div id="icon-bar-top">
+            <button id="btn-namaste" class="icon-btn" data-tip="Chào Namaste (10s hồi chiêu)"
+                onpointerenter="showTip(this)" onpointerleave="hideTip()" onclick="triggerNamaste(performance.now())">🙏</button>
             <button id="btn-meditate" class="icon-btn" data-tip="Ngồi thiền [Space]"
                 onpointerenter="showTip(this)" onpointerleave="hideTip()" onclick="toggleMeditate()">🧘</button>
             <button id="btn-bg" class="icon-btn" data-tip="Đổi nền cảnh"
@@ -235,7 +251,7 @@
 
 <script>
 // ============================================================================
-// 1. MODULE CONFIG, SCENES & TIPS (Sẵn sàng đồng bộ từ nguồn động ở Chặng 2)
+// 1. MODULE CONFIG, SCENES & TIPS
 // ============================================================================
 const SKIN_LIST = ['#f4b084', '#ffdfb8', '#e2ac6b', '#c48341', '#8a5224'];
 const HAIR_MALE = ['Tóc Ngắn', 'Rẽ Ngôi', 'Búi Đỉnh', 'Vuốt Nhẹ', 'Đầu Trọc'];
@@ -342,6 +358,8 @@ const ROOM_ID = 'rotmgthien_v10';
 const WS_URL = `wss://rotmgthien-ws.tuananh-som2.workers.dev/?room=${ROOM_ID}`;
 const MAX_ROOM_PEOPLE = 20;
 const MAX_CONNS = MAX_ROOM_PEOPLE - 1;
+const NAMASTE_COOLDOWN_MS = 10000;
+const NAMASTE_BADGE_MS = 2200;
 
 let currentSceneId = 0;
 let cfg = {
@@ -353,8 +371,11 @@ let cfg = {
     outfitId: 0
 };
 
+let namasteUntil = 0;
+let myNamasteUntil = 0;
+
 // ============================================================================
-// 2. UI DRAWER, TOOLTIP & QUICK TIP BANNER
+// 2. UI DRAWER, TOOLTIP, NAMASTE & QUICK TIP BANNER
 // ============================================================================
 const tipEl = document.getElementById('ui-tooltip');
 let tipTimer = null;
@@ -370,6 +391,32 @@ function showTip(el) {
     tipTimer = setTimeout(hideTip, 2000);
 }
 function hideTip() { tipEl.style.display = 'none'; }
+
+function syncNamasteButton(nowMs = Date.now()) {
+    const btn = document.getElementById('btn-namaste');
+    if (!btn) return;
+    btn.classList.toggle('med-hidden', isMed);
+    if (isMed) {
+        btn.disabled = true;
+        btn.classList.remove('cooldown');
+        return;
+    }
+    const remMs = Math.max(0, namasteUntil - nowMs);
+    const onCd = remMs > 0;
+    btn.disabled = onCd;
+    btn.classList.toggle('cooldown', onCd);
+    btn.setAttribute('data-tip', onCd ? `Namaste hồi chiêu còn ${Math.ceil(remMs / 1000)}s` : 'Chào Namaste (10s hồi chiêu)');
+}
+
+function triggerNamaste(nowPerf = performance.now()) {
+    if (isMed) return;
+    const nowMs = Date.now();
+    if (nowMs < namasteUntil) return;
+    namasteUntil = nowMs + NAMASTE_COOLDOWN_MS;
+    myNamasteUntil = nowPerf + NAMASTE_BADGE_MS;
+    syncNamasteButton(nowMs);
+    sendWs({ t: 'namaste' });
+}
 
 let activeGuideTab = 'sit';
 function toggleGuideDrawer() {
@@ -447,10 +494,12 @@ function toggleTestPanel() {
 function setTestMedMinutes(mins) {
     testMedMinutesOverride = mins;
     if (!isMed && mins > 0) toggleMeditate();
+    wsDirty = true;
     updateMedHUD();
 }
 function resetTestOverride() {
     testMedMinutesOverride = null;
+    wsDirty = true;
     updateMedHUD();
 }
 
@@ -556,7 +605,7 @@ function getVNClock() {
 }
 
 // ============================================================================
-// 4. CHARACTER SPRITES, MINIMALIST AURA & BACKGROUND RENDERER
+// 4. CHARACTER SPRITES, ENHANCED COOL AURA & BACKGROUND RENDERER
 // ============================================================================
 function createCharacterSprite(c, poseMode, stepFrame) {
     const W = 44, H = 58, S = 2;
@@ -874,7 +923,7 @@ function setGender(g, btn) {
     renderPreview();
 }
 
-// Hào quang tối giản: một vòng ánh sáng dịu quanh đầu, nhịp thở chậm để mát máy
+// Hào quang nhiều tầng theo mốc phút thiền, tối ưu ít lệnh vẽ để giữ máy mát
 let isMed = false, medStartAt = 0;
 function getEffectiveMedMinutes() {
     if (testMedMinutesOverride !== null) return testMedMinutesOverride;
@@ -882,43 +931,121 @@ function getEffectiveMedMinutes() {
     return (Date.now() - medStartAt) / 60000;
 }
 
-function drawMeditationAura(ctx, headX, headY, mins, time) {
-    const breath = 0.96 + Math.sin(time * 0.002) * 0.04;
-    const r = (26 + Math.min(18, mins * 0.25)) * breath;
+function getAuraStyle(mins) {
+    if (mins >= 60) {
+        return {
+            rBase: 39,
+            c0: 'rgba(255, 253, 224, 0.90)',
+            c1: 'rgba(255, 224, 102, 0.40)',
+            c2: 'rgba(129, 212, 250, 0.20)',
+            ring1: 'rgba(255, 245, 157, 0.85)',
+            ring2: 'rgba(165, 214, 167, 0.82)',
+            beads: 10
+        };
+    }
+    if (mins >= 50) {
+        return {
+            rBase: 36,
+            c0: 'rgba(255, 250, 210, 0.84)',
+            c1: 'rgba(255, 213, 79, 0.36)',
+            c2: 'rgba(255, 183, 77, 0.14)',
+            ring1: 'rgba(255, 236, 153, 0.78)',
+            ring2: 'rgba(255, 213, 79, 0.72)',
+            beads: 8
+        };
+    }
+    if (mins >= 30) {
+        return {
+            rBase: 33,
+            c0: 'rgba(255, 248, 195, 0.78)',
+            c1: 'rgba(255, 202, 70, 0.32)',
+            c2: 'rgba(255, 167, 38, 0.10)',
+            ring1: 'rgba(255, 224, 130, 0.70)',
+            ring2: 'rgba(255, 202, 70, 0.60)',
+            beads: 6
+        };
+    }
+    if (mins >= 20) {
+        return {
+            rBase: 30,
+            c0: 'rgba(255, 246, 185, 0.72)',
+            c1: 'rgba(255, 193, 60, 0.28)',
+            c2: 'rgba(255, 183, 77, 0.06)',
+            ring1: 'rgba(255, 213, 79, 0.62)',
+            ring2: null,
+            beads: 4
+        };
+    }
+    if (mins >= 10) {
+        return {
+            rBase: 27,
+            c0: 'rgba(255, 244, 175, 0.66)',
+            c1: 'rgba(255, 185, 50, 0.24)',
+            c2: 'rgba(255, 185, 50, 0)',
+            ring1: 'rgba(255, 208, 92, 0.52)',
+            ring2: null,
+            beads: 0
+        };
+    }
+    return {
+        rBase: 24,
+        c0: 'rgba(255, 242, 160, 0.58)',
+        c1: 'rgba(255, 180, 45, 0.18)',
+        c2: 'rgba(255, 180, 45, 0)',
+        ring1: 'rgba(255, 200, 80, 0.42)',
+        ring2: null,
+        beads: 0
+    };
+}
+
+function drawMeditationAura(ctx, headX, headY, mins, time, lowPowerMode) {
+    const st = getAuraStyle(mins);
+    const breath = lowPowerMode ? 1 : (0.96 + Math.sin(time * 0.0015) * 0.04);
+    const r = st.rBase * breath;
 
     ctx.save();
     ctx.translate(Math.round(headX), Math.round(headY));
 
-    const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, r * 1.35);
-    if (mins >= 60) {
-        grad.addColorStop(0, 'rgba(255, 250, 210, 0.72)');
-        grad.addColorStop(0.55, 'rgba(165, 214, 167, 0.32)');
-        grad.addColorStop(1, 'rgba(255, 245, 157, 0)');
-    } else if (mins >= 20) {
-        grad.addColorStop(0, 'rgba(255, 245, 180, 0.68)');
-        grad.addColorStop(0.6, 'rgba(255, 213, 79, 0.28)');
-        grad.addColorStop(1, 'rgba(255, 213, 79, 0)');
-    } else {
-        grad.addColorStop(0, 'rgba(255, 245, 157, 0.58)');
-        grad.addColorStop(0.65, 'rgba(255, 213, 79, 0.20)');
-        grad.addColorStop(1, 'rgba(255, 213, 79, 0)');
-    }
+    const grad = ctx.createRadialGradient(0, 0, 3, 0, 0, r * 1.42);
+    grad.addColorStop(0, st.c0);
+    grad.addColorStop(0.55, st.c1);
+    grad.addColorStop(0.88, st.c2);
+    grad.addColorStop(1, 'rgba(255, 213, 79, 0)');
 
     ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.arc(0, 0, r * 1.35, 0, Math.PI * 2);
+    ctx.arc(0, 0, r * 1.42, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = 'rgba(255, 236, 153, 0.55)';
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = st.ring1;
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.arc(0, 0, r * 0.78, 0, Math.PI * 2);
+    ctx.arc(0, 0, r * 0.80, 0, Math.PI * 2);
     ctx.stroke();
+
+    if (st.ring2) {
+        ctx.strokeStyle = st.ring2;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.12, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+
+    if (st.beads > 0 && !lowPowerMode) {
+        const rot = time * 0.00028;
+        ctx.fillStyle = st.ring1;
+        for (let i = 0; i < st.beads; i++) {
+            const ang = rot + (i * Math.PI * 2) / st.beads;
+            const bx = Math.cos(ang) * (r * 0.96);
+            const by = Math.sin(ang) * (r * 0.96);
+            ctx.fillRect(Math.round(bx - 1.5), Math.round(by - 1.5), 3, 3);
+        }
+    }
 
     ctx.restore();
 }
 
-// Nền cảnh tối giản + gió nhẹ, tiết chế số lượng cánh hoa để đỡ tải GPU
+// Nền cảnh có cache phần tĩnh để tiết kiệm CPU/GPU
 const FALLING_PETALS = [];
 for (let i = 0; i < 16; i++) {
     FALLING_PETALS.push({
@@ -930,161 +1057,185 @@ for (let i = 0; i < 16; i++) {
     });
 }
 
-function drawBackgroundScene(ctx, sc, time, lowPowerMode) {
-    const W = VIEW_W;
-    const H = VIEW_H;
+const staticBgCache = new Map();
+
+function buildStaticBackground(sc, W, H) {
+    const cv = document.createElement('canvas');
+    cv.width = W;
+    cv.height = H;
+    const bctx = cv.getContext('2d');
+
     const horizonY = Math.round(H * 0.42);
     const floorTopY = Math.round(H * 0.62);
-    const wind = lowPowerMode ? 0 : Math.sin(time * 0.0014 * sc.breeze);
-    const gust = lowPowerMode ? 0 : Math.sin(time * 0.0006 * sc.breeze + 1.4);
 
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY + 30);
+    const skyGrad = bctx.createLinearGradient(0, 0, 0, horizonY + 30);
     skyGrad.addColorStop(0, sc.skyTop);
     skyGrad.addColorStop(0.56, sc.skyMid);
     skyGrad.addColorStop(1, sc.skyBot);
-    ctx.fillStyle = skyGrad;
-    ctx.fillRect(0, 0, W, horizonY + 30);
+    bctx.fillStyle = skyGrad;
+    bctx.fillRect(0, 0, W, horizonY + 30);
 
     const sunPx = Math.round(W * sc.sunX);
     const sunPy = Math.round(H * sc.sunY);
-    ctx.fillStyle = sc.sunCol;
-    ctx.beginPath(); ctx.arc(sunPx, sunPy, 18, 0, Math.PI * 2); ctx.fill();
+    bctx.fillStyle = sc.sunCol;
+    bctx.beginPath(); bctx.arc(sunPx, sunPy, 18, 0, Math.PI * 2); bctx.fill();
 
-    const waterGrad = ctx.createLinearGradient(0, horizonY, 0, floorTopY + 12);
+    const waterGrad = bctx.createLinearGradient(0, horizonY, 0, floorTopY + 12);
     waterGrad.addColorStop(0, sc.waterTop);
     waterGrad.addColorStop(1, sc.waterBot);
-    ctx.fillStyle = waterGrad;
-    ctx.fillRect(0, horizonY, W, floorTopY - horizonY + 12);
-
-    ctx.fillStyle = sc.reflection;
-    for (let ry = horizonY + 18; ry < floorTopY - 8; ry += 14) {
-        const w = 18 + ((ry * 7) % 36);
-        const sway = lowPowerMode ? 0 : Math.round(Math.sin(time * 0.0016 + ry) * 7);
-        const rx = sunPx - Math.round(w / 2) + sway;
-        ctx.fillRect(rx, ry, w, 3);
-    }
+    bctx.fillStyle = waterGrad;
+    bctx.fillRect(0, horizonY, W, floorTopY - horizonY + 12);
 
     const peakX = Math.round(W * 0.45);
     const peakTopY = Math.round(H * 0.21);
     const cliffBaseY = Math.round(H * 0.50);
 
-    ctx.fillStyle = sc.cliffCol;
-    ctx.beginPath();
-    ctx.moveTo(peakX - Math.round(W * 0.11), cliffBaseY);
-    ctx.lineTo(peakX - 14, peakTopY);
-    ctx.lineTo(peakX + 12, peakTopY - 6);
-    ctx.lineTo(peakX + 34, peakTopY + 34);
-    ctx.lineTo(peakX + Math.round(W * 0.10), cliffBaseY);
-    ctx.closePath();
-    ctx.fill();
+    bctx.fillStyle = sc.cliffCol;
+    bctx.beginPath();
+    bctx.moveTo(peakX - Math.round(W * 0.11), cliffBaseY);
+    bctx.lineTo(peakX - 14, peakTopY);
+    bctx.lineTo(peakX + 12, peakTopY - 6);
+    bctx.lineTo(peakX + 34, peakTopY + 34);
+    bctx.lineTo(peakX + Math.round(W * 0.10), cliffBaseY);
+    bctx.closePath();
+    bctx.fill();
 
-    ctx.fillStyle = sc.cliffHi;
-    ctx.beginPath();
-    ctx.moveTo(peakX - 14, peakTopY);
-    ctx.lineTo(peakX + 12, peakTopY - 6);
-    ctx.lineTo(peakX + 18, cliffBaseY);
-    ctx.lineTo(peakX - 24, cliffBaseY);
-    ctx.closePath();
-    ctx.fill();
+    bctx.fillStyle = sc.cliffHi;
+    bctx.beginPath();
+    bctx.moveTo(peakX - 14, peakTopY);
+    bctx.lineTo(peakX + 12, peakTopY - 6);
+    bctx.lineTo(peakX + 18, cliffBaseY);
+    bctx.lineTo(peakX - 24, cliffBaseY);
+    bctx.closePath();
+    bctx.fill();
 
-    ctx.fillStyle = sc.cliffCol;
-    ctx.beginPath();
-    ctx.moveTo(peakX + Math.round(W * 0.06), cliffBaseY);
-    ctx.lineTo(peakX + Math.round(W * 0.12), Math.round(H * 0.34));
-    ctx.lineTo(peakX + Math.round(W * 0.18), cliffBaseY);
-    ctx.closePath();
-    ctx.fill();
+    bctx.fillStyle = sc.cliffCol;
+    bctx.beginPath();
+    bctx.moveTo(peakX + Math.round(W * 0.06), cliffBaseY);
+    bctx.lineTo(peakX + Math.round(W * 0.12), Math.round(H * 0.34));
+    bctx.lineTo(peakX + Math.round(W * 0.18), cliffBaseY);
+    bctx.closePath();
+    bctx.fill();
 
     const rightCliffX = Math.round(W * 0.80);
-    ctx.fillStyle = sc.cliffCol;
-    ctx.beginPath();
-    ctx.moveTo(rightCliffX, floorTopY);
-    ctx.lineTo(rightCliffX + Math.round(W * 0.04), Math.round(H * 0.18));
-    ctx.lineTo(W, Math.round(H * 0.10));
-    ctx.lineTo(W, floorTopY);
-    ctx.closePath();
-    ctx.fill();
+    bctx.fillStyle = sc.cliffCol;
+    bctx.beginPath();
+    bctx.moveTo(rightCliffX, floorTopY);
+    bctx.lineTo(rightCliffX + Math.round(W * 0.04), Math.round(H * 0.18));
+    bctx.lineTo(W, Math.round(H * 0.10));
+    bctx.lineTo(W, floorTopY);
+    bctx.closePath();
+    bctx.fill();
 
-    ctx.fillStyle = sc.cliffHi;
-    ctx.beginPath();
-    ctx.moveTo(rightCliffX + Math.round(W * 0.04), Math.round(H * 0.18));
-    ctx.lineTo(rightCliffX + Math.round(W * 0.09), Math.round(H * 0.16));
-    ctx.lineTo(rightCliffX + Math.round(W * 0.08), floorTopY);
-    ctx.lineTo(rightCliffX + Math.round(W * 0.02), floorTopY);
-    ctx.closePath();
-    ctx.fill();
-
-    if (sc.waterfall) {
-        ctx.fillStyle = 'rgba(225, 250, 255, 0.52)';
-        const wfX = rightCliffX + Math.round(W * 0.06);
-        const shimmer = lowPowerMode ? 0 : Math.round(Math.sin(time * 0.006) * 2);
-        ctx.fillRect(wfX + shimmer, Math.round(H * 0.43), 8, floorTopY - Math.round(H * 0.43));
-        ctx.fillRect(wfX + 16 - shimmer, Math.round(H * 0.46), 6, floorTopY - Math.round(H * 0.46));
-    }
+    bctx.fillStyle = sc.cliffHi;
+    bctx.beginPath();
+    bctx.moveTo(rightCliffX + Math.round(W * 0.04), Math.round(H * 0.18));
+    bctx.lineTo(rightCliffX + Math.round(W * 0.09), Math.round(H * 0.16));
+    bctx.lineTo(rightCliffX + Math.round(W * 0.08), floorTopY);
+    bctx.lineTo(rightCliffX + Math.round(W * 0.02), floorTopY);
+    bctx.closePath();
+    bctx.fill();
 
     const px0 = rightCliffX + 12;
     const py0 = Math.round(H * 0.37);
-    ctx.fillStyle = sc.pagodaCol;
-    ctx.fillRect(px0 - 16, py0 + 36, 32, 22);
+    bctx.fillStyle = sc.pagodaCol;
+    bctx.fillRect(px0 - 16, py0 + 36, 32, 22);
     for (let tier = 0; tier < 3; tier++) {
         const ty = py0 + tier * 15;
-        ctx.fillStyle = sc.pagodaCol;
-        ctx.fillRect(px0 - 8, ty + 4, 16, 10);
-        ctx.fillStyle = sc.pagodaRoof;
-        ctx.beginPath();
-        ctx.moveTo(px0 - 15, ty + 5);
-        ctx.lineTo(px0, ty - 2);
-        ctx.lineTo(px0 + 15, ty + 5);
-        ctx.closePath();
-        ctx.fill();
+        bctx.fillStyle = sc.pagodaCol;
+        bctx.fillRect(px0 - 8, ty + 4, 16, 10);
+        bctx.fillStyle = sc.pagodaRoof;
+        bctx.beginPath();
+        bctx.moveTo(px0 - 15, ty + 5);
+        bctx.lineTo(px0, ty - 2);
+        bctx.lineTo(px0 + 15, ty + 5);
+        bctx.closePath();
+        bctx.fill();
     }
 
-    const deckGrad = ctx.createLinearGradient(0, floorTopY, 0, H);
+    const deckGrad = bctx.createLinearGradient(0, floorTopY, 0, H);
     deckGrad.addColorStop(0, sc.deckDark);
     deckGrad.addColorStop(0.22, sc.deckMain);
     deckGrad.addColorStop(1, sc.deckLight);
-    ctx.fillStyle = deckGrad;
-    ctx.fillRect(0, floorTopY, W, H - floorTopY);
+    bctx.fillStyle = deckGrad;
+    bctx.fillRect(0, floorTopY, W, H - floorTopY);
 
-    ctx.fillStyle = sc.deckDark;
+    bctx.fillStyle = sc.deckDark;
     for (let py = floorTopY + 14; py < H; py += 26) {
-        ctx.fillRect(0, py, W, 2);
+        bctx.fillRect(0, py, W, 2);
     }
     for (let gx = 76; gx < W; gx += 92) {
-        ctx.fillRect(gx, floorTopY, 2, H - floorTopY);
+        bctx.fillRect(gx, floorTopY, 2, H - floorTopY);
     }
 
     const porchW = Math.max(72, Math.round(W * 0.11));
-    ctx.fillStyle = sc.deckDark;
-    ctx.fillRect(0, Math.round(H * 0.12), porchW, floorTopY - Math.round(H * 0.10));
-    ctx.fillRect(0, Math.round(H * 0.12), Math.round(W * 0.34), 32);
+    bctx.fillStyle = sc.deckDark;
+    bctx.fillRect(0, Math.round(H * 0.12), porchW, floorTopY - Math.round(H * 0.10));
+    bctx.fillRect(0, Math.round(H * 0.12), Math.round(W * 0.34), 32);
     for (let wy = Math.round(H * 0.20); wy < floorTopY - 30; wy += 66) {
-        ctx.fillStyle = 'rgba(255, 195, 120, 0.20)';
-        ctx.fillRect(14, wy, porchW - 28, 46);
-        ctx.strokeStyle = sc.deckDark;
-        ctx.lineWidth = 3;
-        ctx.strokeRect(14, wy, porchW - 28, 46);
+        bctx.fillStyle = 'rgba(255, 195, 120, 0.20)';
+        bctx.fillRect(14, wy, porchW - 28, 46);
+        bctx.strokeStyle = sc.deckDark;
+        bctx.lineWidth = 3;
+        bctx.strokeRect(14, wy, porchW - 28, 46);
     }
 
     const lx = Math.round(W * 0.58);
     const ly = floorTopY + Math.round((H - floorTopY) * 0.20);
-    ctx.fillStyle = 'rgba(0,0,0,0.32)';
-    ctx.beginPath(); ctx.ellipse(lx, ly + 28, 22, 6, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = sc.cliffCol;
-    ctx.fillRect(lx - 14, ly + 20, 28, 7);
-    ctx.fillRect(lx - 7, ly + 4, 14, 16);
-    ctx.fillStyle = '#ffd54f';
-    ctx.fillRect(lx - 6, ly - 5, 12, 9);
-    ctx.fillStyle = sc.cliffHi;
-    ctx.beginPath();
-    ctx.moveTo(lx - 18, ly - 5);
-    ctx.lineTo(lx, ly - 18);
-    ctx.lineTo(lx + 18, ly - 5);
-    ctx.closePath();
-    ctx.fill();
+    bctx.fillStyle = 'rgba(0,0,0,0.32)';
+    bctx.beginPath(); bctx.ellipse(lx, ly + 28, 22, 6, 0, 0, Math.PI * 2); bctx.fill();
+    bctx.fillStyle = sc.cliffCol;
+    bctx.fillRect(lx - 14, ly + 20, 28, 7);
+    bctx.fillRect(lx - 7, ly + 4, 14, 16);
+    bctx.fillStyle = '#ffd54f';
+    bctx.fillRect(lx - 6, ly - 5, 12, 9);
+    bctx.fillStyle = sc.cliffHi;
+    bctx.beginPath();
+    bctx.moveTo(lx - 18, ly - 5);
+    bctx.lineTo(lx, ly - 18);
+    bctx.lineTo(lx + 18, ly - 5);
+    bctx.closePath();
+    bctx.fill();
 
-    const treeBaseX = porchW - 14;
-    const treeBaseY = floorTopY - 8;
+    return { cv, sunPx, floorTopY, porchW, rightCliffX };
+}
+
+function getStaticBackground(sc, W, H) {
+    const key = `${sc.id}_${W}_${H}`;
+    if (staticBgCache.has(key)) return staticBgCache.get(key);
+    if (staticBgCache.size > 16) staticBgCache.delete(staticBgCache.keys().next().value);
+    const built = buildStaticBackground(sc, W, H);
+    staticBgCache.set(key, built);
+    return built;
+}
+
+function drawBackgroundScene(ctx, sc, time, lowPowerMode) {
+    const W = VIEW_W;
+    const H = VIEW_H;
+    const base = getStaticBackground(sc, W, H);
+    const wind = lowPowerMode ? 0 : Math.sin(time * 0.0014 * sc.breeze);
+    const gust = lowPowerMode ? 0 : Math.sin(time * 0.0006 * sc.breeze + 1.4);
+
+    ctx.drawImage(base.cv, 0, 0);
+
+    ctx.fillStyle = sc.reflection;
+    for (let ry = Math.round(H * 0.42) + 18; ry < base.floorTopY - 8; ry += 14) {
+        const w = 18 + ((ry * 7) % 36);
+        const sway = lowPowerMode ? 0 : Math.round(Math.sin(time * 0.0016 + ry) * 7);
+        const rx = base.sunPx - Math.round(w / 2) + sway;
+        ctx.fillRect(rx, ry, w, 3);
+    }
+
+    if (sc.waterfall) {
+        ctx.fillStyle = 'rgba(225, 250, 255, 0.52)';
+        const wfX = base.rightCliffX + Math.round(W * 0.06);
+        const shimmer = lowPowerMode ? 0 : Math.round(Math.sin(time * 0.006) * 2);
+        ctx.fillRect(wfX + shimmer, Math.round(H * 0.43), 8, base.floorTopY - Math.round(H * 0.43));
+        ctx.fillRect(wfX + 16 - shimmer, Math.round(H * 0.46), 6, base.floorTopY - Math.round(H * 0.46));
+    }
+
+    const treeBaseX = base.porchW - 14;
+    const treeBaseY = base.floorTopY - 8;
     const crownX = Math.round(W * 0.26);
     const crownY = Math.round(H * 0.31);
 
@@ -1115,8 +1266,8 @@ function drawBackgroundScene(ctx, sc, time, lowPowerMode) {
         { x: crownX + 62, y: crownY + 14, r: 34, amp: 7 },
         { x: crownX + 122, y: crownY + 40, r: 28, amp: 8 },
         { x: crownX - 54, y: crownY + 34, r: 30, amp: 4 },
-        { x: rightCliffX + 36, y: floorTopY - 26, r: 36, amp: 6 },
-        { x: rightCliffX + 84, y: floorTopY - 12, r: 32, amp: 7 }
+        { x: base.rightCliffX + 36, y: base.floorTopY - 26, r: 36, amp: 6 },
+        { x: base.rightCliffX + 84, y: base.floorTopY - 12, r: 32, amp: 7 }
     ];
     clusters.forEach((cl, idx) => {
         const dx = Math.round(wind * cl.amp * (0.7 + (idx % 3) * 0.2));
@@ -1197,12 +1348,15 @@ function toggleMeditate() {
         tNY = myNY;
         walk = 0;
         medStartAt = Date.now();
+        myNamasteUntil = 0;
     } else {
         medStartAt = 0;
         if (testMedMinutesOverride !== null) testMedMinutesOverride = 0;
     }
     wsDirty = true;
+    syncNamasteButton(Date.now());
     updateMedHUD();
+    flushMyState(true);
 }
 
 let ws = null, myWsId = '', wsSyncTimer = null, wsRetryMs = 1000;
@@ -1224,7 +1378,6 @@ function flushMyState(force = false) {
     // Khi đang ngồi thiền đứng yên: chỉ gửi nhịp giữ trạng thái mỗi ~8s (trừ khi vừa bấm thiền/đổi trạng thái)
     const minGap = isMed ? 8000 : 180;
     if (!force && !wsDirty && now - lastSentAt < minGap) return;
-    if (!force && isMed && !wsDirty && now - lastSentAt < 8000) return;
 
     lastSentAt = now;
     wsDirty = false;
@@ -1262,6 +1415,9 @@ function connectWs() {
         } else if (d.t === 'state' && d.p && d.p.id && d.p.id !== myWsId) {
             upsertRemote(d.p);
             updateOnlineHUD();
+        } else if (d.t === 'namaste' && d.id && d.id !== myWsId) {
+            const rp = remotes[d.id];
+            if (rp && !rp.med) rp.namasteUntil = performance.now() + NAMASTE_BADGE_MS;
         } else if (d.t === 'leave' && d.id) {
             delete remotes[d.id];
             updateOnlineHUD();
@@ -1291,7 +1447,8 @@ function upsertRemote(p) {
             tnx: rnx, tny: rny,
             med: !!p.med,
             walk: 0,
-            medMins: p.mm || 0
+            medMins: p.mm || 0,
+            namasteUntil: 0
         };
     } else {
         rp.name = p.name || rp.name;
@@ -1300,6 +1457,7 @@ function upsertRemote(p) {
         rp.tny = rny;
         rp.med = !!p.med;
         rp.medMins = p.mm || 0;
+        if (rp.med) rp.namasteUntil = 0;
     }
 }
 
@@ -1313,6 +1471,7 @@ function enterGame() {
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('tip-banner').style.display = 'flex';
     renderTipBanner();
+    syncNamasteButton(Date.now());
     kickMusicOnFirstGesture();
     connectWs();
 }
@@ -1369,7 +1528,7 @@ function stepSim() {
     }
 }
 
-function drawPerson(ctx, e, t) {
+function drawPerson(ctx, e, t, lowPowerMode) {
     const rx = Math.round(e.nx * VIEW_W);
     const ry = Math.round(e.ny * VIEW_H);
     const frames = getCharFrames(e.cfg);
@@ -1378,16 +1537,23 @@ function drawPerson(ctx, e, t) {
     const headCy = e.med ? (topY + 42) : (topY + 22);
 
     if (e.med || (e.medMins || 0) > 0) {
-        drawMeditationAura(ctx, rx, headCy, e.medMins || 0, t);
+        drawMeditationAura(ctx, rx, headCy, e.medMins || 0, t, lowPowerMode);
     }
 
     ctx.drawImage(frames[idx], rx - 74, topY);
+
+    if (!e.med && e.namasteUntil && t < e.namasteUntil) {
+        ctx.font = 'bold 12px "Courier New", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ffe082';
+        ctx.fillText('🙏 Namaste', rx, Math.max(14, headCy - 30));
+    }
 
     if (e.name) {
         ctx.font = 'bold 10px "Courier New", monospace';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#ffeb3b';
-        ctx.fillText(e.name, rx, Math.max(16, headCy - 18));
+        ctx.fillText(e.name, rx, Math.max(26, headCy - 18));
     }
 }
 
@@ -1406,6 +1572,7 @@ function loop(now) {
     if (now - lastHudTick >= 1000) {
         lastHudTick = now;
         document.getElementById('hud-clock').textContent = getVNClock().label;
+        syncNamasteButton(Date.now());
         updateMedHUD();
     }
 
@@ -1418,17 +1585,19 @@ function loop(now) {
     actors.push({
         nx: myNX, ny: myNY, name: myName, cfg,
         med: isMed, walk,
-        medMins: getEffectiveMedMinutes()
+        medMins: getEffectiveMedMinutes(),
+        namasteUntil: myNamasteUntil
     });
     for (const id in remotes) {
         actors.push(remotes[id]);
         if (actors.length >= MAX_ROOM_PEOPLE) break;
     }
     actors.sort((a, b) => a.ny - b.ny);
-    for (let i = 0; i < actors.length; i++) drawPerson(ctx, actors[i], now);
+    for (let i = 0; i < actors.length; i++) drawPerson(ctx, actors[i], now, sittingStill);
 }
 
 initCreator();
+syncNamasteButton(Date.now());
 updateMedHUD();
 updateOnlineHUD();
 requestAnimationFrame(loop);
