@@ -65,7 +65,7 @@
       touch-action: none;
     }
 
-    /* HUD tối giản góc trái: chỉ Giờ + Số người (và đồng hồ đếm khi đang ngồi thiền) */
+    /* HUD tối giản góc trái: chỉ Giờ + Số người (và đồng hồ đếm chỉ hiện khi ngồi thiền) */
     #hud-mini {
       position: absolute;
       top: 12px;
@@ -143,35 +143,33 @@
       border-color: rgba(255, 255, 255, 0.24);
     }
 
-    /* Nút Namaste _/\_ ở 1/3 từ dưới lên: mờ & khóa 10s sau khi bấm, ẩn 100% khi ngồi thiền */
+    /* Nút Namaste icon 🙏 phóng to 1.5 lần ở 1/3 từ dưới lên: hồi chiêu 10s, ẩn 100% khi ngồi thiền */
     #btn-namaste {
       position: absolute;
-      right: 14px;
+      right: 16px;
       bottom: 33%;
       z-index: 22;
-      min-width: 56px;
-      height: 38px;
-      padding: 0 12px;
-      border-radius: 999px;
-      background: rgba(16, 22, 16, 0.86);
-      border: 1px solid var(--border-gold);
+      width: 56px;
+      height: 56px;
+      padding: 0;
+      border-radius: 50%;
+      background: rgba(16, 22, 16, 0.88);
+      border: 1.5px solid var(--border-gold);
       color: var(--gold-soft);
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: bold;
-      letter-spacing: 0.5px;
+      font-size: 25px;
+      line-height: 1;
       cursor: pointer;
       display: none;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.36);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
       transition: opacity 0.2s ease, transform 0.12s ease;
     }
     #btn-namaste.visible { display: flex; }
-    #btn-namaste:active { transform: scale(0.95); }
+    #btn-namaste:active { transform: scale(0.94); }
     #btn-namaste.cooldown,
     #btn-namaste:disabled {
-      opacity: 0.42;
+      opacity: 0.40;
       cursor: not-allowed;
       pointer-events: none;
       filter: saturate(0.6);
@@ -379,7 +377,7 @@
   <div id="ui-tooltip" role="tooltip"></div>
 
   <div id="game-frame">
-    <!-- HUD tối giản: chỉ Giờ + Số người, và đồng hồ đếm chỉ hiện khi ngồi thiền -->
+    <!-- HUD tối giản góc trái: chỉ Giờ + Số người, và đồng hồ đếm chỉ hiện khi ngồi thiền -->
     <div id="hud-mini">
       <div id="hud-clock">00:00</div>
       <div id="hud-online">● 1 / 20</div>
@@ -409,17 +407,17 @@
       <button id="btn-test" class="icon-btn" data-tip="Test mốc hào quang" type="button">Test</button>
     </div>
 
-    <!-- Nút Namaste _/\_ ở 1/3 từ dưới lên: hồi chiêu 10s, ẩn 100% khi ngồi thiền -->
-    <button id="btn-namaste" type="button" data-tip="Chào Namaste (10s hồi chiêu)">_/\_</button>
+    <!-- Nút Namaste icon 🙏 phóng to 1.5 lần ở 1/3 từ dưới lên: hồi chiêu 10s, ẩn 100% khi ngồi thiền -->
+    <button id="btn-namaste" type="button" data-tip="Chào Namaste (10s hồi chiêu)" aria-label="Chào Namaste">🙏</button>
 
     <aside id="guide-drawer"
       onpointerdown="event.stopPropagation()"
       ontouchstart="event.stopPropagation()"
       ontouchmove="event.stopPropagation()">
       <div class="drawer-tabs">
-        <button class="d-tab active" id="gtab-sit" type="button">Tip Thiền</button>
-        <button class="d-tab" id="gtab-vipassana" type="button">Vipassana</button>
-        <button class="d-tab" id="gtab-scenes" type="button">Nền Cảnh</button>
+        <button class="d-tab active" id="gtab-sit" data-tab="sit" type="button">Tip Thiền</button>
+        <button class="d-tab" id="gtab-vipassana" data-tab="vipassana" type="button">Vipassana</button>
+        <button class="d-tab" id="gtab-scenes" data-tab="scenes" type="button">Nền Cảnh</button>
       </div>
       <div id="guide-content"></div>
     </aside>
@@ -587,7 +585,7 @@ const VIPASSANA_GUIDES = [
 
 const QUICK_TIPS = [
   { title: 'TIP HƠI THỞ', body: 'Thở vào biết rõ đang thở vào, thở ra biết rõ đang thở ra — không cần ép nhịp thở.' },
-  { title: 'TIP CHÀO HỎI', body: 'Bấm nút _/\\_ bên phải để gửi lời chào Namaste bình an tới mọi người trong phòng.' },
+  { title: 'TIP CHÀO HỎI', body: 'Bấm nút 🙏 bên phải để gửi lời chào Namaste bình an tới mọi người trong phòng.' },
   { title: 'TIP TĨNH LẶNG', body: 'Bấm nút thiền hoặc [Space] để ngồi thiền. Hào quang vàng sẽ đậm dần qua các mốc 10–60 phút.' }
 ];
 
@@ -617,6 +615,7 @@ let lastRenderedAuraTier = -1;
 
 let namasteUntil = 0;
 let myNamasteUntil = 0;
+let namasteUnlockTimer = null;
 
 const remotes = {};
 const keys = Object.create(null);
@@ -681,12 +680,10 @@ function buildGentleStreamBuffer(ctxAudio) {
     b0 = 0.96 * b0 + white * 0.04;
     b1 = 0.85 * b1 + white * 0.12;
     b2 = 0.55 * b2 + white * 0.25;
-    // Tạo độ lăn tăn nhẹ như nước suối nhỏ chảy qua sỏi
     const ripple = 0.72 + 0.28 * Math.sin((i / sampleRate) * Math.PI * 2 * 0.75);
     data[i] = (b1 - b0 + b2 * 0.35) * 0.45 * ripple;
   }
 
-  // Làm mượt đoạn nối đầu-cuối (crossfade 0.15s) để lặp hoàn toàn êm ái
   const fadeSamples = Math.floor(sampleRate * 0.15);
   for (let i = 0; i < fadeSamples; i++) {
     const t = i / fadeSamples;
@@ -736,7 +733,6 @@ function playWindChimeNote(freq, delaySec = 0, durationSec = 2.6, peakGain = 0.0
 
   const startAt = ctxAudio.currentTime + delaySec;
 
-  // Thanh âm chính trong trẻo
   const oscMain = ctxAudio.createOscillator();
   const gainMain = ctxAudio.createGain();
   oscMain.type = 'sine';
@@ -748,10 +744,12 @@ function playWindChimeNote(freq, delaySec = 0, durationSec = 2.6, peakGain = 0.0
 
   oscMain.connect(gainMain);
   gainMain.connect(ctxAudio.destination);
+  oscMain.onended = () => {
+    try { oscMain.disconnect(); gainMain.disconnect(); } catch (_) {}
+  };
   oscMain.start(startAt);
   oscMain.stop(startAt + durationSec + 0.05);
 
-  // Bồi âm chuông gió kim loại/tre thanh mảnh (2.756x tần số chính, âm lượng rất nhỏ)
   const oscOvertone = ctxAudio.createOscillator();
   const gainOver = ctxAudio.createGain();
   oscOvertone.type = 'sine';
@@ -763,13 +761,16 @@ function playWindChimeNote(freq, delaySec = 0, durationSec = 2.6, peakGain = 0.0
 
   oscOvertone.connect(gainOver);
   gainOver.connect(ctxAudio.destination);
+  oscOvertone.onended = () => {
+    try { oscOvertone.disconnect(); gainOver.disconnect(); } catch (_) {}
+  };
   oscOvertone.start(startAt);
   oscOvertone.stop(startAt + durationSec * 0.45);
 }
 
 function triggerWindChimeBreeze() {
   if (!isMusicOn || document.hidden || !audioCtx || audioCtx.state !== 'running') return;
-  const notesInGust = 2 + Math.floor(Math.random() * 3); // 2 đến 4 tiếng chuông gió mỗi làn gió
+  const notesInGust = 2 + Math.floor(Math.random() * 3);
   let offset = 0;
   let lastIdx = -1;
   for (let i = 0; i < notesInGust; i++) {
@@ -785,7 +786,7 @@ function triggerWindChimeBreeze() {
 function scheduleNextChime() {
   clearTimeout(chimeLoopTimer);
   if (!isMusicOn) return;
-  const nextDelayMs = 4500 + Math.floor(Math.random() * 6000); // Mỗi 4.5s - 10.5s có một làn gió nhẹ
+  const nextDelayMs = 4500 + Math.floor(Math.random() * 6000);
   chimeLoopTimer = setTimeout(() => {
     triggerWindChimeBreeze();
     scheduleNextChime();
@@ -796,8 +797,7 @@ function startAmbientAudio() {
   const ctxAudio = ensureAudioContext();
   if (!ctxAudio) return;
   ctxAudio.resume().then(() => {
-    // Ít tiếng suối chảy làm nền siêu dịu (gain 0.024)
-    streamMasterGain.gain.setTargetAtTime(0.024, ctxAudio.currentTime, 0.6);
+    streamMasterGain.gain.setTargetAtTime(0.022, ctxAudio.currentTime, 0.6);
     triggerWindChimeBreeze();
     scheduleNextChime();
   }).catch(() => {});
@@ -1334,7 +1334,7 @@ function getCharFrames(c) {
 }
 
 // ============================================================================
-// 5. UI, NÚT NAMASTE _/\_ Ở 1/3 TỪ DƯỚI LÊN (10S COOLDOWN, ẨN KHI THIỀN) & HUD
+// 5. UI, NÚT NAMASTE 🙏 (10S COOLDOWN, ẨN KHI THIỀN), DRAWER HƯỚNG DẪN & HUD
 // ============================================================================
 const tipEl = document.getElementById('ui-tooltip');
 let tipTimer = null;
@@ -1421,6 +1421,11 @@ function triggerNamaste(nowPerf = performance.now()) {
   syncNamasteButton(nowMs);
   sendWs({ t: 'namaste' });
   markDirty();
+
+  clearTimeout(namasteUnlockTimer);
+  namasteUnlockTimer = setTimeout(() => {
+    syncNamasteButton(Date.now());
+  }, NAMASTE_COOLDOWN_MS + 30);
 }
 
 let activeGuideTab = 'sit';
@@ -1433,9 +1438,11 @@ function toggleGuideDrawer() {
 }
 
 function switchGuideTab(tab) {
-  activeGuideTab = tab;
+  const validTab = ['sit', 'vipassana', 'scenes'].includes(tab) ? tab : 'sit';
+  activeGuideTab = validTab;
   ['sit', 'vipassana', 'scenes'].forEach((t) => {
-    document.getElementById('gtab-' + t).classList.toggle('active', t === tab);
+    const el = document.getElementById('gtab-' + t);
+    if (el) el.classList.toggle('active', t === validTab);
   });
   renderGuideContent();
 }
@@ -1541,6 +1548,18 @@ function renderHairButtons() {
   });
 }
 
+function enterRoomNow() {
+  myName = (document.getElementById('name-input').value || '').trim() || 'Hành Giả';
+  hasEntered = true;
+  document.getElementById('login-screen').classList.add('hidden');
+  document.getElementById('tip-banner').classList.add('visible');
+  renderTipBanner();
+  syncNamasteButton(Date.now());
+  kickMusicOnFirstGesture();
+  connectWs();
+  markDirty();
+}
+
 function initUI() {
   const sr = document.getElementById('skin-row');
   SKIN_LIST.forEach((col, i) => {
@@ -1597,6 +1616,7 @@ function initUI() {
 
   document.getElementById('btn-namaste').onclick = (e) => {
     e.stopPropagation();
+    hideTip();
     triggerNamaste(performance.now());
   };
   document.getElementById('btn-meditate').onclick = toggleMeditate;
@@ -1643,17 +1663,13 @@ function initUI() {
     renderTipBanner();
   };
 
-  document.getElementById('btn-enter').onclick = () => {
-    myName = (document.getElementById('name-input').value || '').trim() || 'Hành Giả';
-    hasEntered = true;
-    document.getElementById('login-screen').classList.add('hidden');
-    document.getElementById('tip-banner').classList.add('visible');
-    renderTipBanner();
-    syncNamasteButton(Date.now());
-    kickMusicOnFirstGesture();
-    connectWs();
-    markDirty();
-  };
+  document.getElementById('name-input').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      enterRoomNow();
+    }
+  });
+  document.getElementById('btn-enter').onclick = enterRoomNow;
 }
 
 // ============================================================================
@@ -1784,6 +1800,12 @@ window.addEventListener('keydown', (e) => {
   kickMusicOnFirstGesture();
   if (!hasEntered) return;
   if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+  if (e.key === 'Escape') {
+    document.getElementById('guide-drawer').classList.remove('open');
+    document.getElementById('btn-guide').classList.remove('active');
+    document.getElementById('test-panel').classList.remove('open');
+    return;
+  }
   const k = e.key.toLowerCase();
   keys[k] = true;
   if (e.code === 'Space') {
@@ -1909,7 +1931,7 @@ function drawPerson(e, nowPerf) {
     ctx.font = 'bold 11px "Courier New", monospace';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ffe082';
-    ctx.fillText('_/\\_ Namaste _/\\_', rx, Math.max(16, headCy - 30));
+    ctx.fillText('🙏 Namaste', rx, Math.max(16, headCy - 30));
   }
 
   if (e.name) {
