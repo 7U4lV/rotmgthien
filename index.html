@@ -309,6 +309,7 @@
     }
     .title-txt { margin: 0 0 10px; text-align: center; color: var(--gold); font-size: 15px; }
     .creator-row { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+    .creator-opts { flex: 1; min-width: 0; }
     .preview-box {
       width: 98px;
       height: 122px;
@@ -385,7 +386,7 @@
       </div>
     </div>
 
-    <!-- Dải nút tròn tối giản góc trên bên phải (đã bỏ nút Namaste trên cùng) -->
+    <!-- Dải nút tròn tối giản góc trên bên phải -->
     <div id="icon-bar-top">
       <button id="btn-meditate" class="icon-btn" data-tip="Ngồi thiền [Space]" type="button" aria-label="Ngồi thiền">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="2.2"></circle><path d="M7 18c1.5-3 3-5 5-5s3.5 2 5 5"></path><path d="M5 19h14"></path></svg>
@@ -442,7 +443,7 @@
           <div class="preview-box">
             <canvas id="previewCanvas" width="94" height="118"></canvas>
           </div>
-          <div style="flex:1;min-width:0;">
+          <div class="creator-opts">
             <span class="opt-label">Giới tính</span>
             <div class="btn-row" id="gender-row">
               <button class="mini-btn active" data-gender="male" type="button">Nam</button>
@@ -591,6 +592,7 @@ let VIEW_W = 960;
 let VIEW_H = 540;
 let currentSceneId = 0;
 let needsRender = true;
+let hasEntered = false;
 
 let cfg = {
   gender: 'male',
@@ -1301,7 +1303,7 @@ function hideTip() {
 }
 
 function updateOnlineHUD() {
-  const count = Math.min(GAME_CONFIG.maxRoomPeople, 1 + Object.keys(remotes).length);
+  const count = Math.min(MAX_ROOM_PEOPLE, 1 + Object.keys(remotes).length);
   document.getElementById('hud-online').textContent = `● ${count} / ${MAX_ROOM_PEOPLE}`;
 }
 
@@ -1452,6 +1454,7 @@ function renderTipBanner() {
 }
 
 function toggleMeditate() {
+  if (!hasEntered) return;
   isMed = !isMed;
   document.getElementById('btn-meditate').classList.toggle('active', isMed);
   if (isMed) {
@@ -1605,6 +1608,7 @@ function initUI() {
 
   document.getElementById('btn-enter').onclick = () => {
     myName = (document.getElementById('name-input').value || '').trim() || 'Hành Giả';
+    hasEntered = true;
     document.getElementById('login-screen').classList.add('hidden');
     document.getElementById('tip-banner').classList.add('visible');
     renderTipBanner();
@@ -1742,6 +1746,7 @@ window.addEventListener('resize', resizeCanvas);
 window.addEventListener('pointerdown', kickMusicOnFirstGesture, { once: true });
 window.addEventListener('keydown', (e) => {
   kickMusicOnFirstGesture();
+  if (!hasEntered) return;
   if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
   const k = e.key.toLowerCase();
   keys[k] = true;
@@ -1779,7 +1784,7 @@ function pickRemoteAtPoint(px, py) {
 }
 
 canvas.addEventListener('pointerdown', (e) => {
-  if (isMed) return;
+  if (!hasEntered || isMed) return;
   const r = canvas.getBoundingClientRect();
   const px = e.clientX - r.left;
   const py = e.clientY - r.top;
@@ -1813,7 +1818,7 @@ function stepSim(dt) {
   const stepPx = PLAYER_SPEED_PX_SEC * dt;
   const walkAnimStep = WALK_ANIM_SPEED * dt;
 
-  if (!isMed) {
+  if (hasEntered && !isMed) {
     let vx = 0, vy = 0;
     if (keys['w'] || keys['arrowup']) vy -= 1;
     if (keys['s'] || keys['arrowdown']) vy += 1;
