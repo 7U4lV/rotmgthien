@@ -1,1605 +1,1986 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>ROTMGTHIEN · Không Gian Ngồi Thiền & Vipassana</title>
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-CY773PL65W"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-CY773PL65W');
-    </script>
-    <style>
-        * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
-        html, body {
-            margin: 0; padding: 0; width: 100%; height: 100dvh;
-            overflow: hidden; background: #090b09;
-            font-family: 'Courier New', Courier, monospace; color: #f4f6f2;
-            display: flex; justify-content: center; align-items: center;
-        }
-        #game-frame {
-            position: relative;
-            width: 100vw;
-            height: 100dvh;
-            background: #141a13; overflow: hidden;
-        }
-        #gameCanvas {
-            width: 100%; height: 100%; display: block;
-            image-rendering: pixelated; image-rendering: crisp-edges;
-            touch-action: none;
-        }
-        #ui-tooltip {
-            position: fixed; z-index: 60; pointer-events: none;
-            background: rgba(12,16,12,0.95); border: 1px solid #f4d03f;
-            color: #ffeb3b; padding: 4px 8px; border-radius: 5px;
-            font-size: 11px; display: none; white-space: nowrap;
-        }
-        #hud-mini {
-            position: absolute; top: 10px; left: 10px; z-index: 15;
-            background: rgba(10,14,10,0.72); border: 1px solid rgba(255,255,255,0.14);
-            border-radius: 7px; padding: 6px 10px; font-size: 11px; line-height: 1.45;
-            pointer-events: none; max-width: 230px;
-        }
-        #icon-bar-top {
-            position: absolute; top: 10px; right: 10px; z-index: 20;
-            display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: 225px;
-        }
-        .icon-btn {
-            width: 34px; height: 34px; border-radius: 8px;
-            background: rgba(18,24,18,0.86); border: 1px solid rgba(244,208,63,0.62);
-            color: #f4d03f; font-size: 13px; cursor: pointer;
-            display: flex; align-items: center; justify-content: center;
-            transition: opacity 0.2s ease, transform 0.12s ease, background-color 0.15s ease;
-        }
-        .icon-btn:active { transform: scale(0.95); }
-        .icon-btn.active { background: #2e7d32; border-color: #a5d6a7; color: #fff; }
-        .icon-btn.muted { opacity: 0.65; color: #ccc; border-color: rgba(255,255,255,0.22); }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ROTMGTHIEN · Không Gian Ngồi Thiền & Vipassana</title>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-CY773PL65W"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', 'G-CY773PL65W');
+  </script>
+  <style>
+    :root {
+      --bg-void: #090b09;
+      --bg-frame: #141a13;
+      --bg-panel: rgba(12, 16, 12, 0.94);
+      --bg-hud: rgba(10, 14, 10, 0.68);
+      --border-subtle: rgba(255, 255, 255, 0.14);
+      --border-gold: rgba(244, 208, 63, 0.58);
+      --gold: #f4d03f;
+      --gold-soft: #ffe082;
+      --green: #81c784;
+      --text: #f4f6f2;
+      --muted: #b8c4b2;
+      --font-mono: 'Courier New', Courier, monospace;
+    }
 
-        /* Nút Namaste: mờ nhẹ khi hồi chiêu 10s; ẩn 100% khi đang ngồi thiền */
-        #btn-namaste.cooldown,
-        #btn-namaste:disabled {
-            opacity: 0.42;
-            cursor: not-allowed;
-            pointer-events: none;
-            filter: saturate(0.65);
-        }
-        #btn-namaste.med-hidden {
-            display: none !important;
-        }
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-        #guide-drawer {
-            position: absolute; top: 52px; left: 10px; width: min(370px, calc(100vw - 20px)); z-index: 26;
-            max-height: 62%; display: none; flex-direction: column; gap: 6px;
-            background: rgba(10, 14, 10, 0.94); border: 1px solid #f4d03f;
-            border-radius: 9px; padding: 10px; font-size: 11px;
-            overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch;
-        }
-        .drawer-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
-        .d-tab {
-            flex: 1; min-width: 72px; padding: 6px 4px; border-radius: 5px;
-            background: #20291f; border: 1px solid #485844; color: #d6dfd2;
-            font-family: inherit; font-size: 10px; cursor: pointer; text-align: center;
-        }
-        .d-tab.active { background: #d4af37; color: #111; font-weight: bold; }
-        .card-box {
-            background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12);
-            border-radius: 6px; padding: 8px; line-height: 1.48;
-        }
-        .card-title { color: #ffe082; font-weight: bold; margin-bottom: 3px; }
-        .ref-link { color: #81c784; text-decoration: underline; font-size: 10px; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-void);
+      color: var(--text);
+      font-family: var(--font-mono);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
 
-        #test-panel {
-            position: absolute; top: 52px; right: 10px; z-index: 27;
-            width: 210px; display: none; flex-direction: column; gap: 5px;
-            background: rgba(12, 16, 12, 0.94); border: 1px solid #f4d03f;
-            border-radius: 8px; padding: 8px; font-size: 10px;
-        }
-        .test-title { color: #f4d03f; font-weight: bold; margin-bottom: 2px; }
-        .test-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
-        .t-btn {
-            background: #232d21; border: 1px solid #4d5e48; color: #e8efe5;
-            border-radius: 4px; padding: 5px 2px; font-family: inherit; font-size: 10px; cursor: pointer;
-        }
+    #game-frame {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      background: var(--bg-frame);
+      overflow: hidden;
+    }
 
-        #tip-banner {
-            position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
-            width: min(500px, calc(100vw - 24px)); z-index: 18;
-            display: none; flex-direction: column; gap: 3px;
-            background: rgba(10, 14, 10, 0.66); border: 1px solid rgba(244, 208, 63, 0.35);
-            border-radius: 8px; padding: 7px 11px; font-size: 11px; line-height: 1.4;
-            cursor: pointer;
-        }
-        #tip-banner-title { color: #ffe082; font-weight: bold; font-size: 10px; }
-        #tip-banner-body { color: #eef3eb; }
+    #gameCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      touch-action: none;
+    }
 
-        #login-screen {
-            position: absolute; inset: 0; background: rgba(10,14,10,0.96);
-            display: flex; justify-content: center; align-items: center; z-index: 30; padding: 12px;
-        }
-        #login-box {
-            width: min(440px, 100%); background: #1a2118; border: 2px solid #5a6b52;
-            border-radius: 10px; padding: 15px;
-        }
-        .title-txt { margin: 0 0 10px; text-align: center; color: #f4d03f; font-size: 15px; }
-        .creator-row { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
-        .preview-box {
-            width: 98px; height: 122px; background: #2c231d;
-            border: 2px solid #75876b; border-radius: 8px;
-            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-        }
-        #previewCanvas { image-rendering: pixelated; image-rendering: crisp-edges; }
-        .opt-label { font-size: 10px; color: #b8c4b2; margin-bottom: 3px; display: block; }
-        .btn-row { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 7px; }
-        .mini-btn {
-            background: #283326; border: 1px solid #4e5e48; color: #e0e6dc;
-            padding: 4px 7px; border-radius: 4px; font-family: inherit; font-size: 10px; cursor: pointer;
-        }
-        .mini-btn.active { background: #d4af37; color: #111; font-weight: bold; }
-        .swatch { width: 18px; height: 18px; border-radius: 4px; border: 2px solid #3c4639; cursor: pointer; }
-        .swatch.active { border-color: #fff; }
-        input[type="text"] {
-            width: 100%; background: #10140f; border: 1px solid #4e5e48;
-            color: #fff; padding: 7px 9px; border-radius: 6px; font-family: inherit; font-size: 12px; outline: none;
-        }
-        .go-btn {
-            width: 100%; background: #467832; border: 2px solid #79b85c; color: #fff;
-            padding: 10px; border-radius: 7px; font-family: inherit; font-size: 13px;
-            font-weight: bold; cursor: pointer; margin-top: 10px;
-        }
-        #yt-player-host {
-            position: fixed; width: 1px; height: 1px; left: -9999px; top: -9999px;
-            opacity: 0; pointer-events: none; overflow: hidden;
-        }
-    </style>
+    /* HUD tối giản góc trái: chỉ Giờ + Số người (và đồng hồ đếm khi đang thiền) */
+    #hud-mini {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 15;
+      background: var(--bg-hud);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 11px;
+      line-height: 1.5;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    #hud-clock { color: var(--gold); font-weight: bold; }
+    #hud-online { color: var(--green); }
+    #hud-med-timer {
+      display: none;
+      align-items: center;
+      gap: 5px;
+      color: var(--gold-soft);
+      font-weight: bold;
+      margin-top: 1px;
+    }
+    #hud-med-timer.active { display: flex; }
+
+    /* Dải nút tròn tối giản góc trên bên phải */
+    #icon-bar-top {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 20;
+      display: flex;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(16, 22, 16, 0.84);
+      border: 1px solid var(--border-gold);
+      color: var(--gold-soft);
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, opacity 0.2s ease;
+    }
+    .icon-btn svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      stroke-width: 1.75;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .icon-btn:active { transform: scale(0.94); }
+    .icon-btn.active {
+      background: #2e7d32;
+      border-color: #a5d6a7;
+      color: #fff;
+    }
+    .icon-btn.muted {
+      opacity: 0.55;
+      color: #b0b8ae;
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+
+    /* Nút nổi _/\_ Namaste _/\_ khi bấm vào người chơi bên cạnh */
+    #namaste-pop {
+      position: absolute;
+      z-index: 24;
+      transform: translate(-50%, -100%);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(16, 22, 16, 0.94);
+      border: 1px solid var(--gold);
+      color: var(--gold-soft);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: bold;
+      white-space: nowrap;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      transition: opacity 0.2s ease, transform 0.12s ease;
+    }
+    #namaste-pop.visible { display: flex; }
+    #namaste-pop:active { transform: translate(-50%, -100%) scale(0.96); }
+    #namaste-pop.cooldown,
+    #namaste-pop:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      pointer-events: none;
+      filter: saturate(0.6);
+    }
+
+    #ui-tooltip {
+      position: fixed;
+      z-index: 60;
+      pointer-events: none;
+      background: rgba(12, 16, 12, 0.95);
+      border: 1px solid var(--gold);
+      color: #ffeb3b;
+      padding: 4px 8px;
+      border-radius: 5px;
+      font-size: 11px;
+      display: none;
+      white-space: nowrap;
+    }
+
+    #guide-drawer {
+      position: absolute;
+      top: 56px;
+      left: 12px;
+      width: min(370px, calc(100vw - 24px));
+      max-height: 62%;
+      z-index: 26;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      background: var(--bg-panel);
+      border: 1px solid var(--gold);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 11px;
+      overflow-y: auto;
+      touch-action: pan-y;
+      -webkit-overflow-scrolling: touch;
+    }
+    #guide-drawer.open { display: flex; }
+
+    .drawer-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+    .d-tab {
+      flex: 1;
+      min-width: 72px;
+      padding: 6px 4px;
+      border-radius: 5px;
+      background: #20291f;
+      border: 1px solid #485844;
+      color: #d6dfd2;
+      font-family: inherit;
+      font-size: 10px;
+      cursor: pointer;
+      text-align: center;
+    }
+    .d-tab.active { background: #d4af37; color: #111; font-weight: bold; }
+
+    .card-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 6px;
+      padding: 8px;
+      line-height: 1.48;
+      margin-bottom: 6px;
+    }
+    .card-box:last-child { margin-bottom: 0; }
+    .card-title { color: var(--gold-soft); font-weight: bold; margin-bottom: 3px; }
+    .ref-link { color: var(--green); text-decoration: underline; font-size: 10px; }
+
+    #test-panel {
+      position: absolute;
+      top: 56px;
+      right: 12px;
+      z-index: 27;
+      width: 210px;
+      display: none;
+      flex-direction: column;
+      gap: 5px;
+      background: var(--bg-panel);
+      border: 1px solid var(--gold);
+      border-radius: 10px;
+      padding: 8px;
+      font-size: 10px;
+    }
+    #test-panel.open { display: flex; }
+    .test-title { color: var(--gold); font-weight: bold; margin-bottom: 2px; }
+    .test-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .t-btn {
+      background: #232d21;
+      border: 1px solid #4d5e48;
+      color: #e8efe5;
+      border-radius: 4px;
+      padding: 5px 2px;
+      font-family: inherit;
+      font-size: 10px;
+      cursor: pointer;
+    }
+
+    #tip-banner {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(500px, calc(100vw - 24px));
+      z-index: 18;
+      display: none;
+      flex-direction: column;
+      gap: 3px;
+      background: rgba(10, 14, 10, 0.68);
+      border: 1px solid rgba(244, 208, 63, 0.35);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 11px;
+      line-height: 1.4;
+      cursor: pointer;
+    }
+    #tip-banner.visible { display: flex; }
+    #tip-banner-title { color: var(--gold-soft); font-weight: bold; font-size: 10px; }
+    #tip-banner-body { color: #eef3eb; }
+
+    #login-screen {
+      position: absolute;
+      inset: 0;
+      background: rgba(10, 14, 10, 0.96);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 30;
+      padding: 12px;
+    }
+    #login-screen.hidden { display: none; }
+
+    #login-box {
+      width: min(440px, 100%);
+      background: #1a2118;
+      border: 2px solid #5a6b52;
+      border-radius: 10px;
+      padding: 15px;
+    }
+    .title-txt { margin: 0 0 10px; text-align: center; color: var(--gold); font-size: 15px; }
+    .creator-row { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
+    .preview-box {
+      width: 98px;
+      height: 122px;
+      background: #2c231d;
+      border: 2px solid #75876b;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    #previewCanvas { image-rendering: pixelated; image-rendering: crisp-edges; }
+    .opt-label { font-size: 10px; color: var(--muted); margin-bottom: 3px; display: block; }
+    .btn-row { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 7px; }
+    .mini-btn {
+      background: #283326;
+      border: 1px solid #4e5e48;
+      color: #e0e6dc;
+      padding: 4px 7px;
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 10px;
+      cursor: pointer;
+    }
+    .mini-btn.active { background: #d4af37; color: #111; font-weight: bold; }
+    .swatch {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      border: 2px solid #3c4639;
+      cursor: pointer;
+    }
+    .swatch.active { border-color: #fff; }
+    input[type="text"] {
+      width: 100%;
+      background: #10140f;
+      border: 1px solid #4e5e48;
+      color: #fff;
+      padding: 7px 9px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 12px;
+      outline: none;
+    }
+    .go-btn {
+      width: 100%;
+      background: #467832;
+      border: 2px solid #79b85c;
+      color: #fff;
+      padding: 10px;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+  </style>
 </head>
 <body>
-    <div id="yt-player-host"></div>
-    <div id="ui-tooltip"></div>
+  <div id="ui-tooltip" role="tooltip"></div>
 
-    <div id="game-frame">
-        <div id="hud-mini">
-            <div id="hud-clock" style="color:#f4d03f;font-weight:bold;">00:00</div>
-            <div id="hud-scene" style="color:#ffe082;">Hoàng Hôn Vách Núi</div>
-            <div id="hud-online" style="color:#81c784;">● 1 / 20</div>
-            <div id="hud-med" style="color:#ffcc80;">Trạng thái: Đứng tĩnh</div>
-        </div>
-
-        <div id="icon-bar-top">
-            <button id="btn-namaste" class="icon-btn" data-tip="Chào Namaste (10s hồi chiêu)"
-                onpointerenter="showTip(this)" onpointerleave="hideTip()" onclick="triggerNamaste(performance.now())">🙏</button>
-            <button id="btn-meditate" class="icon-btn" data-tip="Ngồi thiền [Space]"
-                onpointerenter="showTip(this)" onpointerleave="hideTip()" onclick="toggleMeditate()">🧘</button>
-            <button id="btn-bg" class="icon-btn" data-tip="Đổi nền cảnh"
-                onpointerenter="showTip(this)" onpointerleave="hideTip()" onclick="cycleScene()">🏞️</button>
-            <button id="btn-guide" class="icon-btn" data-tip="Tip & Hướng dẫn thiền"
-                onpointerenter="showTip(this)" onpointerleave="hideTip()" onclick="toggleGuideDrawer()">📜</button>
-            <button id="btn-music" class="icon-btn" data-tip="Nhạc thiền [M]"
-                onpointerenter="showTip(this)" onpointerleave="hideTip()" onclick="toggleMusic()">🎵</button>
-            <button id="btn-test" class="icon-btn" data-tip="Test mốc thiền"
-                onpointerenter="showTip(this)" onpointerleave="hideTip()" onclick="toggleTestPanel()">Test</button>
-        </div>
-
-        <div id="guide-drawer"
-            onpointerdown="event.stopPropagation()"
-            ontouchstart="event.stopPropagation()"
-            ontouchmove="event.stopPropagation()">
-            <div class="drawer-tabs">
-                <button class="d-tab active" id="gtab-sit" onclick="switchGuideTab('sit')">Tip Thiền</button>
-                <button class="d-tab" id="gtab-vipassana" onclick="switchGuideTab('vipassana')">Vipassana</button>
-                <button class="d-tab" id="gtab-scenes" onclick="switchGuideTab('scenes')">Nền Cảnh</button>
-            </div>
-            <div id="guide-content"></div>
-        </div>
-
-        <div id="test-panel"
-            onpointerdown="event.stopPropagation()"
-            ontouchstart="event.stopPropagation()"
-            ontouchmove="event.stopPropagation()">
-            <div class="test-title">MỐC HÀO QUANG (PHÚT)</div>
-            <div class="test-grid">
-                <button class="t-btn" onclick="setTestMedMinutes(0)">0p</button>
-                <button class="t-btn" onclick="setTestMedMinutes(10)">10p</button>
-                <button class="t-btn" onclick="setTestMedMinutes(20)">20p</button>
-                <button class="t-btn" onclick="setTestMedMinutes(30)">30p</button>
-                <button class="t-btn" onclick="setTestMedMinutes(50)">50p</button>
-                <button class="t-btn" onclick="setTestMedMinutes(60)">60p</button>
-                <button class="t-btn" onclick="setTestMedMinutes(75)">>60p</button>
-                <button class="t-btn" onclick="cycleScene()">Đổi nền</button>
-                <button class="t-btn" onclick="resetTestOverride()">Tắt test</button>
-            </div>
-        </div>
-
-        <div id="login-screen">
-            <div id="login-box">
-                <h2 class="title-txt">ROTMGTHIEN · TĨNH LẶNG & THIỀN</h2>
-                <div class="creator-row">
-                    <div class="preview-box">
-                        <canvas id="previewCanvas" width="94" height="118"></canvas>
-                    </div>
-                    <div style="flex:1;min-width:0;">
-                        <span class="opt-label">Giới tính</span>
-                        <div class="btn-row" id="gender-row">
-                            <button class="mini-btn active" onclick="setGender('male', this)">Nam</button>
-                            <button class="mini-btn" onclick="setGender('female', this)">Nữ</button>
-                        </div>
-                        <span class="opt-label">Màu da</span>
-                        <div class="btn-row" id="skin-row"></div>
-                    </div>
-                </div>
-                <span class="opt-label" id="hair-label">Kiểu tóc Nam</span>
-                <div class="btn-row" id="hair-row"></div>
-                <span class="opt-label">Y phục</span>
-                <div class="btn-row" id="outfit-row"></div>
-                <span class="opt-label">Bối cảnh</span>
-                <div class="btn-row" id="scene-row"></div>
-                <span class="opt-label">Tên</span>
-                <input type="text" id="name-input" maxlength="14" value="Hành Giả">
-                <button class="go-btn" onclick="enterGame()">BƯỚC VÀO KHÔNG GIAN THIỀN</button>
-            </div>
-        </div>
-
-        <canvas id="gameCanvas"></canvas>
-
-        <div id="tip-banner" onclick="nextTipBanner()" title="Bấm để xem tip tiếp theo">
-            <div id="tip-banner-title">TIP THIỀN</div>
-            <div id="tip-banner-body"></div>
-        </div>
+  <div id="game-frame">
+    <!-- HUD tối giản: chỉ Giờ + Số người, và đồng hồ đếm chỉ hiện khi ngồi thiền -->
+    <div id="hud-mini">
+      <div id="hud-clock">00:00</div>
+      <div id="hud-online">● 1 / 20</div>
+      <div id="hud-med-timer">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle>
+          <polyline points="12 7 12 12 15 14"></polyline>
+        </svg>
+        <span id="hud-med-val">00:00</span>
+      </div>
     </div>
+
+    <!-- Dải nút tròn tối giản góc trên bên phải (đã bỏ nút Namaste trên cùng) -->
+    <div id="icon-bar-top">
+      <button id="btn-meditate" class="icon-btn" data-tip="Ngồi thiền [Space]" type="button" aria-label="Ngồi thiền">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="2.2"></circle><path d="M7 18c1.5-3 3-5 5-5s3.5 2 5 5"></path><path d="M5 19h14"></path></svg>
+      </button>
+      <button id="btn-bg" class="icon-btn" data-tip="Đổi nền cảnh [B]" type="button" aria-label="Đổi nền cảnh">
+        <svg viewBox="0 0 24 24"><path d="M3 18l6-8 4 5 3-4 5 7H3z"></path><circle cx="17" cy="7" r="1.8"></circle></svg>
+      </button>
+      <button id="btn-guide" class="icon-btn" data-tip="Hướng dẫn thiền" type="button" aria-label="Hướng dẫn">
+        <svg viewBox="0 0 24 24"><path d="M4 5h12a3 3 0 0 1 3 3v11H7a3 3 0 0 0-3 3V5z"></path><path d="M8 9h7M8 13h5"></path></svg>
+      </button>
+      <button id="btn-music" class="icon-btn active" data-tip="Âm thanh thiền [M]" type="button" aria-label="Âm thanh thiền">
+        <svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"></path><circle cx="6.5" cy="18" r="2.5"></circle><circle cx="16.5" cy="16" r="2.5"></circle></svg>
+      </button>
+      <button id="btn-test" class="icon-btn" data-tip="Test mốc hào quang" type="button">Test</button>
+    </div>
+
+    <!-- Nút nổi xuất hiện khi bấm vào người chơi bên cạnh -->
+    <button id="namaste-pop" type="button">_/\_ Namaste _/\_</button>
+
+    <aside id="guide-drawer"
+      onpointerdown="event.stopPropagation()"
+      ontouchstart="event.stopPropagation()"
+      ontouchmove="event.stopPropagation()">
+      <div class="drawer-tabs">
+        <button class="d-tab active" id="gtab-sit" type="button">Tip Thiền</button>
+        <button class="d-tab" id="gtab-vipassana" type="button">Vipassana</button>
+        <button class="d-tab" id="gtab-scenes" type="button">Nền Cảnh</button>
+      </div>
+      <div id="guide-content"></div>
+    </aside>
+
+    <aside id="test-panel"
+      onpointerdown="event.stopPropagation()"
+      ontouchstart="event.stopPropagation()"
+      ontouchmove="event.stopPropagation()">
+      <div class="test-title">MỐC HÀO QUANG (PHÚT)</div>
+      <div class="test-grid">
+        <button class="t-btn" data-mins="0" type="button">0p</button>
+        <button class="t-btn" data-mins="10" type="button">10p</button>
+        <button class="t-btn" data-mins="20" type="button">20p</button>
+        <button class="t-btn" data-mins="30" type="button">30p</button>
+        <button class="t-btn" data-mins="40" type="button">40p</button>
+        <button class="t-btn" data-mins="50" type="button">50p</button>
+        <button class="t-btn" data-mins="60" type="button">60p</button>
+        <button class="t-btn" data-action="cycle-scene" type="button">Đổi nền</button>
+        <button class="t-btn" data-action="reset-test" type="button">Tắt test</button>
+      </div>
+    </aside>
+
+    <section id="login-screen">
+      <div id="login-box">
+        <h2 class="title-txt">ROTMGTHIEN · TĨNH LẶNG & THIỀN</h2>
+        <div class="creator-row">
+          <div class="preview-box">
+            <canvas id="previewCanvas" width="94" height="118"></canvas>
+          </div>
+          <div style="flex:1;min-width:0;">
+            <span class="opt-label">Giới tính</span>
+            <div class="btn-row" id="gender-row">
+              <button class="mini-btn active" data-gender="male" type="button">Nam</button>
+              <button class="mini-btn" data-gender="female" type="button">Nữ</button>
+            </div>
+            <span class="opt-label">Màu da</span>
+            <div class="btn-row" id="skin-row"></div>
+          </div>
+        </div>
+        <span class="opt-label" id="hair-label">Kiểu tóc Nam</span>
+        <div class="btn-row" id="hair-row"></div>
+        <span class="opt-label">Y phục</span>
+        <div class="btn-row" id="outfit-row"></div>
+        <span class="opt-label">Bối cảnh</span>
+        <div class="btn-row" id="scene-row"></div>
+        <span class="opt-label">Tên</span>
+        <input type="text" id="name-input" maxlength="14" value="Hành Giả" autocomplete="off" />
+        <button class="go-btn" id="btn-enter" type="button">BƯỚC VÀO KHÔNG GIAN THIỀN</button>
+      </div>
+    </section>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="tip-banner" title="Bấm để xem tip tiếp theo">
+      <div id="tip-banner-title">TIP THIỀN</div>
+      <div id="tip-banner-body"></div>
+    </div>
+  </div>
 
 <script>
 // ============================================================================
-// 1. MODULE CONFIG, SCENES & TIPS
+// 1. CẤU HÌNH & DỮ LIỆU TĨNH
 // ============================================================================
-const SKIN_LIST = ['#f4b084', '#ffdfb8', '#e2ac6b', '#c48341', '#8a5224'];
-const HAIR_MALE = ['Tóc Ngắn', 'Rẽ Ngôi', 'Búi Đỉnh', 'Vuốt Nhẹ', 'Đầu Trọc'];
-const HAIR_FEMALE = ['Tóc Rủ Vai', 'Tóc Dài', 'Búi Cao', 'Hai Bím', 'Tóc Tém'];
-const OUTFIT_LIST = [
-    { name: 'Áo Lam',  main: '#5399b8', shade: '#366f8a', trim: '#6b4933', lower: '#2c4c63' },
-    { name: 'Áo Nâu',  main: '#9c7864', shade: '#735342', trim: '#4e342e', lower: '#4a3228' },
-    { name: 'Áo Vàng', main: '#deb04b', shade: '#b58728', trim: '#7c4d1a', lower: '#3b4a54' },
-    { name: 'Áo Hồng', main: '#d17c96', shade: '#a6566f', trim: '#6e3548', lower: '#3c3647' }
-];
-
-const SCENES = [
-    {
-        id: 0, name: 'Hoàng Hôn Vách Núi',
-        desc: 'Hiên gỗ nhìn ra mặt nước ánh chiều, gió nhẹ qua tán cây và cánh hoa rơi.',
-        skyTop: '#3b242a', skyMid: '#c96a43', skyBot: '#f5b064',
-        sunCol: '#fff3b0', sunX: 0.72, sunY: 0.42,
-        waterTop: '#244759', waterBot: '#6b4c3d', reflection: 'rgba(255, 200, 120, 0.34)',
-        cliffCol: '#273a3d', cliffHi: '#456164', pagodaCol: '#241b1d', pagodaRoof: '#592b28',
-        deckMain: '#6e472b', deckLight: '#8c5b37', deckDark: '#472c18',
-        foliageMain: '#c46b5a', foliageHi: '#f09c7d', petalCol: '#f5a69b',
-        breeze: 1.0, waterfall: false
-    },
-    {
-        id: 1, name: 'Bình Minh Sương Mù',
-        desc: 'Ánh sáng ban mai dịu nhẹ trải qua vách đá và mặt nước tĩnh lặng.',
-        skyTop: '#2f4b63', skyMid: '#8fb4c9', skyBot: '#f7dec2',
-        sunCol: '#fffde7', sunX: 0.66, sunY: 0.38,
-        waterTop: '#29576b', waterBot: '#5b828c', reflection: 'rgba(255, 245, 210, 0.30)',
-        cliffCol: '#36525c', cliffHi: '#5b7d87', pagodaCol: '#283238', pagodaRoof: '#4d6b73',
-        deckMain: '#78563c', deckLight: '#99704f', deckDark: '#523926',
-        foliageMain: '#4f8a62', foliageHi: '#85bf8e', petalCol: '#c8e6a0',
-        breeze: 0.85, waterfall: false
-    },
-    {
-        id: 2, name: 'Đêm Trăng Thiền Tĩnh',
-        desc: 'Ánh trăng bạc soi xuống mặt hồ và vách núi, đèn lồng đá tỏa sáng ấm áp.',
-        skyTop: '#0b1320', skyMid: '#182b42', skyBot: '#2d4661',
-        sunCol: '#fff9c4', sunX: 0.74, sunY: 0.33,
-        waterTop: '#0d1e30', waterBot: '#18334d', reflection: 'rgba(210, 235, 255, 0.24)',
-        cliffCol: '#13202b', cliffHi: '#243847', pagodaCol: '#101720', pagodaRoof: '#2a3d52',
-        deckMain: '#423026', deckLight: '#594235', deckDark: '#291d16',
-        foliageMain: '#294d3b', foliageHi: '#4a7a5e', petalCol: '#ffe082',
-        breeze: 0.7, waterfall: false
-    },
-    {
-        id: 3, name: 'Thác Nước Rừng Xanh',
-        desc: 'Dòng thác trắng đổ bên vách núi, rừng xanh rì rào theo gió giúp tâm an trú.',
-        skyTop: '#234a54', skyMid: '#568d8c', skyBot: '#b8d8be',
-        sunCol: '#fff8d6', sunX: 0.68, sunY: 0.40,
-        waterTop: '#1e5c6b', waterBot: '#3c8a94', reflection: 'rgba(215, 250, 235, 0.28)',
-        cliffCol: '#26423d', cliffHi: '#456b61', pagodaCol: '#212e2a', pagodaRoof: '#3b5c4e',
-        deckMain: '#634932', deckLight: '#826143', deckDark: '#422f1f',
-        foliageMain: '#2e7d4b', foliageHi: '#66bb7a', petalCol: '#f48fb1',
-        breeze: 1.25, waterfall: true
-    }
-];
-
-const SIT_GUIDES = [
-    {
-        title: '1. Tư Thế Ngồi Thiền Vững Chãi',
-        body: 'Ngồi thẳng lưng nhưng không gồng cứng; hai chân xếp bằng hoặc bán già thoải mái; hai tay đặt nhẹ nhàng trước bụng. Thả lỏng vai, hàm và ánh mắt.'
-    },
-    {
-        title: '2. Chú Tâm Hơi Thở Tự Nhiên',
-        body: 'Không điều khiển hay ép hơi thở dài/ngắn. Chỉ lặng lẽ biết hơi thở vào đang diễn ra, biết hơi thở ra đang diễn ra. Khi tâm trôi đi, nhẹ nhàng nhận biết rồi quay lại hơi thở.'
-    },
-    {
-        title: '3. Giữ Nhịp Tĩnh Lặng (10p · 20p · 30p · 50p · 60p+)',
-        body: 'Bấm 🧘 hoặc phím [Space] để vào/xả thiền. Cảm giác tê mỏi hay bồn chồn xuất hiện thì chỉ quan sát như một hiện tượng sinh rồi diệt, không vội vã phản ứng.'
-    }
-];
-
-const VIPASSANA_GUIDES = [
-    {
-        title: 'Tứ Niệm Xứ (Satipatthāna)',
-        body: 'Quán Thân (hơi thở, tư thế, oai nghi), quán Thọ (dễ chịu, khó chịu, không khổ không lạc), quán Tâm (tĩnh hay động, tham/sân hay sáng tỏ) và quán Pháp một cách khách quan.',
-        url: 'https://www.accesstoinsight.org/tipitaka/mn/mn.010.nysa.html',
-        label: 'Access to Insight · Satipatthana Sutta'
-    },
-    {
-        title: 'Quán Hơi Thở Chánh Niệm (Ānāpānasati)',
-        body: 'An trú sự biết tỉnh giác nơi đầu mũi hoặc vùng phồng/xẹp; nhận diện rõ ràng sự có mặt của hơi thở và sự lắng dịu của tâm hành.',
-        url: 'https://www.accesstoinsight.org/tipitaka/mn/mn.118.than.html',
-        label: 'Access to Insight · Anapanasati Sutta'
-    },
-    {
-        title: 'Quán Vô Thường (Anicca)',
-        body: 'Mọi cảm giác trên thân và mọi ý niệm trong tâm đều đổi thay liên tục. Nhìn thấy sự biến đổi ấy giúp tâm bớt bám víu hay chống đối.',
-        url: 'https://www.accesstoinsight.org/lib/authors/bodhi/waytoend.html',
-        label: 'Access to Insight · Theravada Library'
-    }
-];
-
-const QUICK_TIPS = [
-    { title: 'TIP HƠI THỞ', body: 'Thở vào biết rõ đang thở vào, thở ra biết rõ đang thở ra — không cần ép nhịp thở.' },
-    { title: 'TIP TƯ THẾ', body: 'Giữ cột sống thẳng tự nhiên, thả lỏng vai và trán; khi mỏi chỉ ghi nhận cảm giác vô thường.' },
-    { title: 'TIP TĨNH LẶNG', body: 'Bấm 🧘 hoặc [Space] để ngồi thiền. Khi tâm phóng dật, nhẹ nhàng quay về hơi thở mà không tự trách.' }
-];
-
-let VIEW_W = 960;
-let VIEW_H = 540;
 const ROOM_ID = 'rotmgthien_v10';
 const WS_URL = `wss://rotmgthien-ws.tuananh-som2.workers.dev/?room=${ROOM_ID}`;
 const MAX_ROOM_PEOPLE = 20;
 const MAX_CONNS = MAX_ROOM_PEOPLE - 1;
 const NAMASTE_COOLDOWN_MS = 10000;
-const NAMASTE_BADGE_MS = 2200;
+const NAMASTE_BADGE_MS = 2600;
+const PLAYER_SPEED_PX_SEC = 185;
+const WALK_ANIM_SPEED = 13.5;
 
+const SKIN_LIST = ['#f4b084', '#ffdfb8', '#e2ac6b', '#c48341', '#8a5224'];
+const HAIR_MALE = ['Tóc Ngắn', 'Rẽ Ngôi', 'Búi Đỉnh', 'Vuốt Nhẹ', 'Đầu Trọc'];
+const HAIR_FEMALE = ['Tóc Rủ Vai', 'Tóc Dài', 'Búi Cao', 'Hai Bím', 'Tóc Tém'];
+const OUTFIT_LIST = [
+  { name: 'Áo Lam',  main: '#5399b8', shade: '#366f8a', trim: '#6b4933', lower: '#2c4c63' },
+  { name: 'Áo Nâu',  main: '#9c7864', shade: '#735342', trim: '#4e342e', lower: '#4a3228' },
+  { name: 'Áo Vàng', main: '#deb04b', shade: '#b58728', trim: '#7c4d1a', lower: '#3b4a54' },
+  { name: 'Áo Hồng', main: '#d17c96', shade: '#a6566f', trim: '#6e3548', lower: '#3c3647' }
+];
+
+const SCENES = [
+  {
+    id: 0, name: 'Hoàng Hôn Vách Núi',
+    desc: 'Hiên gỗ tĩnh lặng nhìn ra mặt nước ánh chiều và dãy núi xa.',
+    skyTop: '#3b242a', skyMid: '#c96a43', skyBot: '#f5b064',
+    sunCol: '#fff3b0', sunX: 0.72, sunY: 0.42,
+    waterTop: '#244759', waterBot: '#6b4c3d', reflection: 'rgba(255, 200, 120, 0.26)',
+    cliffCol: '#273a3d', cliffHi: '#456164', pagodaCol: '#241b1d', pagodaRoof: '#592b28',
+    deckMain: '#6e472b', deckLight: '#8c5b37', deckDark: '#472c18',
+    foliageMain: '#c46b5a', foliageHi: '#f09c7d',
+    waterfall: false, droneFreq: 136.1
+  },
+  {
+    id: 1, name: 'Bình Minh Sương Mù',
+    desc: 'Ánh sáng ban mai dịu nhẹ trải qua vách đá và mặt nước tĩnh lặng.',
+    skyTop: '#2f4b63', skyMid: '#8fb4c9', skyBot: '#f7dec2',
+    sunCol: '#fffde7', sunX: 0.66, sunY: 0.38,
+    waterTop: '#29576b', waterBot: '#5b828c', reflection: 'rgba(255, 245, 210, 0.24)',
+    cliffCol: '#36525c', cliffHi: '#5b7d87', pagodaCol: '#283238', pagodaRoof: '#4d6b73',
+    deckMain: '#78563c', deckLight: '#99704f', deckDark: '#523926',
+    foliageMain: '#4f8a62', foliageHi: '#85bf8e',
+    waterfall: false, droneFreq: 144.0
+  },
+  {
+    id: 2, name: 'Đêm Trăng Thiền Tĩnh',
+    desc: 'Ánh trăng bạc yên ả soi xuống mặt hồ và vách núi, đèn lồng đá ấm áp.',
+    skyTop: '#0b1320', skyMid: '#182b42', skyBot: '#2d4661',
+    sunCol: '#fff9c4', sunX: 0.74, sunY: 0.33,
+    waterTop: '#0d1e30', waterBot: '#18334d', reflection: 'rgba(210, 235, 255, 0.20)',
+    cliffCol: '#13202b', cliffHi: '#243847', pagodaCol: '#101720', pagodaRoof: '#2a3d52',
+    deckMain: '#423026', deckLight: '#594235', deckDark: '#291d16',
+    foliageMain: '#294d3b', foliageHi: '#4a7a5e',
+    waterfall: false, droneFreq: 128.0
+  },
+  {
+    id: 3, name: 'Thác Nước Rừng Xanh',
+    desc: 'Dòng thác bên vách núi và rừng xanh tĩnh tại giúp tâm an trú.',
+    skyTop: '#234a54', skyMid: '#568d8c', skyBot: '#b8d8be',
+    sunCol: '#fff8d6', sunX: 0.68, sunY: 0.40,
+    waterTop: '#1e5c6b', waterBot: '#3c8a94', reflection: 'rgba(215, 250, 235, 0.22)',
+    cliffCol: '#26423d', cliffHi: '#456b61', pagodaCol: '#212e2a', pagodaRoof: '#3b5c4e',
+    deckMain: '#634932', deckLight: '#826143', deckDark: '#422f1f',
+    foliageMain: '#2e7d4b', foliageHi: '#66bb7a',
+    waterfall: true, droneFreq: 174.6
+  }
+];
+
+const SIT_GUIDES = [
+  {
+    title: '1. Tư Thế Ngồi Thiền Vững Chãi',
+    body: 'Ngồi thẳng lưng nhưng không gồng cứng; hai chân xếp bằng hoặc bán già thoải mái; hai tay đặt nhẹ nhàng trước bụng. Thả lỏng vai, hàm và ánh mắt.'
+  },
+  {
+    title: '2. Chú Tâm Hơi Thở Tự Nhiên',
+    body: 'Không điều khiển hay ép hơi thở dài/ngắn. Chỉ lặng lẽ biết hơi thở vào đang diễn ra, biết hơi thở ra đang diễn ra. Khi tâm trôi đi, nhẹ nhàng nhận biết rồi quay lại hơi thở.'
+  },
+  {
+    title: '3. Các Mốc Hào Quang (10 · 20 · 30 · 40 · 50 · 60p)',
+    body: 'Bấm nút ngồi thiền trên cùng bên phải hoặc phím [Space] để vào/xả thiền. Càng ngồi lâu qua từng mốc, sắc vàng hào quang càng đậm ấm và sâu hơn.'
+  }
+];
+
+const VIPASSANA_GUIDES = [
+  {
+    title: 'Tứ Niệm Xứ (Satipatthāna)',
+    body: 'Quán Thân (hơi thở, tư thế, oai nghi), quán Thọ (dễ chịu, khó chịu, không khổ không lạc), quán Tâm (tĩnh hay động, tham/sân hay sáng tỏ) và quán Pháp một cách khách quan.',
+    url: 'https://www.accesstoinsight.org/tipitaka/mn/mn.010.nysa.html',
+    label: 'Access to Insight · Satipatthana Sutta'
+  },
+  {
+    title: 'Quán Hơi Thở Chánh Niệm (Ānāpānasati)',
+    body: 'An trú sự biết tỉnh giác nơi đầu mũi hoặc vùng phồng/xẹp; nhận diện rõ ràng sự có mặt của hơi thở và sự lắng dịu của tâm hành.',
+    url: 'https://www.accesstoinsight.org/tipitaka/mn/mn.118.than.html',
+    label: 'Access to Insight · Anapanasati Sutta'
+  },
+  {
+    title: 'Quán Vô Thường (Anicca)',
+    body: 'Mọi cảm giác trên thân và mọi ý niệm trong tâm đều đổi thay liên tục. Nhìn thấy sự biến đổi ấy giúp tâm bớt bám víu hay chống đối.',
+    url: 'https://www.accesstoinsight.org/lib/authors/bodhi/waytoend.html',
+    label: 'Access to Insight · Theravada Library'
+  }
+];
+
+const QUICK_TIPS = [
+  { title: 'TIP HƠI THỞ', body: 'Thở vào biết rõ đang thở vào, thở ra biết rõ đang thở ra — không cần ép nhịp thở.' },
+  { title: 'TIP CHÀO HỎI', body: 'Bấm chuột vào người chơi bên cạnh để hiện nút _/\\_ Namaste _/\\_ gửi lời chào bình an.' },
+  { title: 'TIP TĨNH LẶNG', body: 'Bấm nút thiền hoặc [Space] để ngồi thiền. Hào quang vàng sẽ đậm dần qua các mốc 10–60 phút.' }
+];
+
+// ============================================================================
+// 2. TRẠNG THÁI CHÍNH & ĐÁNH DẤU VẼ LẠI (EVENT-DRIVEN RENDER)
+// ============================================================================
+let VIEW_W = 960;
+let VIEW_H = 540;
 let currentSceneId = 0;
+let needsRender = true;
+
 let cfg = {
-    gender: 'male',
-    skin: SKIN_LIST[0],
-    hairStyle: 1,
-    hairColor: '#1a2024',
-    hairShade: '#3d5059',
-    outfitId: 0
+  gender: 'male',
+  skin: SKIN_LIST[0],
+  hairStyle: 1,
+  hairColor: '#1a2024',
+  hairShade: '#3d5059',
+  outfitId: 0
 };
-
-let namasteUntil = 0;
-let myNamasteUntil = 0;
-
-// ============================================================================
-// 2. UI DRAWER, TOOLTIP, NAMASTE & QUICK TIP BANNER
-// ============================================================================
-const tipEl = document.getElementById('ui-tooltip');
-let tipTimer = null;
-function showTip(el) {
-    const t = el.getAttribute('data-tip');
-    if (!t) return;
-    tipEl.textContent = t;
-    tipEl.style.display = 'block';
-    const r = el.getBoundingClientRect();
-    tipEl.style.left = Math.min(window.innerWidth - tipEl.offsetWidth - 8, Math.max(8, r.left + r.width / 2 - tipEl.offsetWidth / 2)) + 'px';
-    tipEl.style.top = Math.max(8, r.bottom + 6) + 'px';
-    clearTimeout(tipTimer);
-    tipTimer = setTimeout(hideTip, 2000);
-}
-function hideTip() { tipEl.style.display = 'none'; }
-
-function syncNamasteButton(nowMs = Date.now()) {
-    const btn = document.getElementById('btn-namaste');
-    if (!btn) return;
-    btn.classList.toggle('med-hidden', isMed);
-    if (isMed) {
-        btn.disabled = true;
-        btn.classList.remove('cooldown');
-        return;
-    }
-    const remMs = Math.max(0, namasteUntil - nowMs);
-    const onCd = remMs > 0;
-    btn.disabled = onCd;
-    btn.classList.toggle('cooldown', onCd);
-    btn.setAttribute('data-tip', onCd ? `Namaste hồi chiêu còn ${Math.ceil(remMs / 1000)}s` : 'Chào Namaste (10s hồi chiêu)');
-}
-
-function triggerNamaste(nowPerf = performance.now()) {
-    if (isMed) return;
-    const nowMs = Date.now();
-    if (nowMs < namasteUntil) return;
-    namasteUntil = nowMs + NAMASTE_COOLDOWN_MS;
-    myNamasteUntil = nowPerf + NAMASTE_BADGE_MS;
-    syncNamasteButton(nowMs);
-    sendWs({ t: 'namaste' });
-}
-
-let activeGuideTab = 'sit';
-function toggleGuideDrawer() {
-    const dr = document.getElementById('guide-drawer');
-    const open = dr.style.display !== 'flex';
-    dr.style.display = open ? 'flex' : 'none';
-    document.getElementById('btn-guide').classList.toggle('active', open);
-    if (open) renderGuideContent();
-}
-function switchGuideTab(tab) {
-    activeGuideTab = tab;
-    ['sit', 'vipassana', 'scenes'].forEach(t => {
-        document.getElementById('gtab-' + t).classList.toggle('active', t === tab);
-    });
-    renderGuideContent();
-}
-function selectScene(id) {
-    currentSceneId = ((id % SCENES.length) + SCENES.length) % SCENES.length;
-    document.getElementById('hud-scene').textContent = SCENES[currentSceneId].name;
-    document.querySelectorAll('#scene-row .mini-btn').forEach((b, idx) => b.classList.toggle('active', idx === currentSceneId));
-    if (document.getElementById('guide-drawer').style.display === 'flex') renderGuideContent();
-}
-function cycleScene() {
-    selectScene(currentSceneId + 1);
-}
-function renderGuideContent() {
-    const box = document.getElementById('guide-content');
-    if (!box) return;
-    if (activeGuideTab === 'sit') {
-        box.innerHTML = SIT_GUIDES.map(g => `
-            <div class="card-box">
-                <div class="card-title">${g.title}</div>
-                <div>${g.body}</div>
-            </div>
-        `).join('');
-    } else if (activeGuideTab === 'vipassana') {
-        box.innerHTML = VIPASSANA_GUIDES.map(g => `
-            <div class="card-box">
-                <div class="card-title">${g.title}</div>
-                <div>${g.body}</div>
-                <div style="margin-top:4px;">
-                    <a class="ref-link" href="${g.url}" target="_blank" rel="noopener">${g.label}</a>
-                </div>
-            </div>
-        `).join('');
-    } else {
-        box.innerHTML = SCENES.map(sc => `
-            <div class="card-box">
-                <div class="card-title">${sc.name} ${sc.id === currentSceneId ? '(Đang chọn)' : ''}</div>
-                <div>${sc.desc}</div>
-                <div style="margin-top:5px;">
-                    <button class="mini-btn ${sc.id === currentSceneId ? 'active' : ''}" onclick="selectScene(${sc.id})">Áp dụng nền này</button>
-                </div>
-            </div>
-        `).join('');
-    }
-}
-
-let tipBannerIdx = 0;
-function renderTipBanner() {
-    const item = QUICK_TIPS[tipBannerIdx % QUICK_TIPS.length];
-    document.getElementById('tip-banner-title').textContent = item.title;
-    document.getElementById('tip-banner-body').textContent = item.body;
-}
-function nextTipBanner() {
-    tipBannerIdx = (tipBannerIdx + 1) % QUICK_TIPS.length;
-    renderTipBanner();
-}
-
-let testMedMinutesOverride = null;
-function toggleTestPanel() {
-    const p = document.getElementById('test-panel');
-    p.style.display = (p.style.display === 'flex') ? 'none' : 'flex';
-}
-function setTestMedMinutes(mins) {
-    testMedMinutesOverride = mins;
-    if (!isMed && mins > 0) toggleMeditate();
-    wsDirty = true;
-    updateMedHUD();
-}
-function resetTestOverride() {
-    testMedMinutesOverride = null;
-    wsDirty = true;
-    updateMedHUD();
-}
-
-// ============================================================================
-// 3. AUDIO MODULE (NHẠC THIỀN YOUTUBE - TỰ CHẠY KHI CÓ TƯƠNG TÁC ĐẦU)
-// ============================================================================
-const YT_VIDEO_ID = 'hWUgdPhA5yQ';
-const YT_START_SEC = 7226;
-let ytPlayer = null, ytReady = false, isMusicOn = true, userInteracted = false;
-
-function loadYouTubeAPI() {
-    if (window.YT && window.YT.Player) {
-        initYTPlayer();
-        return;
-    }
-    const tag = document.createElement('script');
-    tag.src = 'https://www.youtube.com/iframe_api';
-    document.head.appendChild(tag);
-}
-window.onYouTubeIframeAPIReady = function () {
-    initYTPlayer();
-};
-function initYTPlayer() {
-    if (ytPlayer) return;
-    ytPlayer = new YT.Player('yt-player-host', {
-        videoId: YT_VIDEO_ID,
-        playerVars: {
-            autoplay: 1,
-            start: YT_START_SEC,
-            loop: 1,
-            playlist: YT_VIDEO_ID,
-            controls: 0,
-            disablekb: 1,
-            fs: 0,
-            rel: 0,
-            modestbranding: 1
-        },
-        events: {
-            onReady: (ev) => {
-                ytReady = true;
-                try {
-                    ev.target.setVolume(40);
-                    ev.target.seekTo(YT_START_SEC, true);
-                    if (isMusicOn) ev.target.playVideo();
-                } catch (_) {}
-            },
-            onStateChange: (ev) => {
-                if (ev.data === YT.PlayerState.ENDED && isMusicOn) {
-                    try {
-                        ev.target.seekTo(YT_START_SEC, true);
-                        ev.target.playVideo();
-                    } catch (_) {}
-                }
-            }
-        }
-    });
-}
-function kickMusicOnFirstGesture() {
-    if (userInteracted) return;
-    userInteracted = true;
-    if (isMusicOn && ytReady && ytPlayer && typeof ytPlayer.playVideo === 'function') {
-        try {
-            ytPlayer.unMute();
-            ytPlayer.setVolume(40);
-            ytPlayer.playVideo();
-        } catch (_) {}
-    }
-}
-window.addEventListener('pointerdown', kickMusicOnFirstGesture, { once: true });
-window.addEventListener('keydown', kickMusicOnFirstGesture, { once: true });
-
-function syncMusicButton() {
-    const btn = document.getElementById('btn-music');
-    if (!btn) return;
-    btn.classList.toggle('active', isMusicOn);
-    btn.classList.toggle('muted', !isMusicOn);
-}
-function toggleMusic() {
-    isMusicOn = !isMusicOn;
-    syncMusicButton();
-    if (ytReady && ytPlayer) {
-        try {
-            if (isMusicOn) {
-                ytPlayer.unMute();
-                ytPlayer.setVolume(40);
-                ytPlayer.playVideo();
-            } else {
-                ytPlayer.pauseVideo();
-            }
-        } catch (_) {}
-    }
-}
-loadYouTubeAPI();
-syncMusicButton();
-
-function getVNClock() {
-    const d = new Date(Date.now() + 7 * 3600000);
-    return {
-        hours: d.getUTCHours(),
-        minutes: d.getUTCMinutes(),
-        label: String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0')
-    };
-}
-
-// ============================================================================
-// 4. CHARACTER SPRITES, ENHANCED COOL AURA & BACKGROUND RENDERER
-// ============================================================================
-function createCharacterSprite(c, poseMode, stepFrame) {
-    const W = 44, H = 58, S = 2;
-    const cv = document.createElement('canvas');
-    cv.width = W * S;
-    cv.height = H * S;
-    const x = cv.getContext('2d');
-    x.imageSmoothingEnabled = false;
-
-    const isFemale = c.gender === 'female';
-    const out = OUTFIT_LIST[c.outfitId] || OUTFIT_LIST[0];
-    const skin = c.skin || SKIN_LIST[0];
-    const skinDark = '#b86c48';
-    const skinHi = '#ffe8cf';
-    const hair = c.hairColor || '#1a2024';
-    const hairHi = c.hairShade || '#3d5059';
-    const ink = '#121316';
-    const lip = isFemale ? '#d96b82' : '#bd645c';
-
-    function px(gx, gy, col, gw = 1, gh = 1) {
-        x.fillStyle = col;
-        x.fillRect(Math.round(gx * S), Math.round(gy * S), Math.round(gw * S), Math.round(gh * S));
-    }
-
-    const isMed = poseMode === 'meditate';
-    const headY = isMed ? 14 : 4;
-    const cx = 22;
-
-    if (!isFemale) {
-        px(cx - 8, headY + 2, ink, 16, 16);
-        px(cx - 7, headY + 3, skin, 14, 14);
-        px(cx - 7, headY + 14, skinDark, 14, 3);
-        px(cx - 7, headY + 3, skinHi, 6, 2);
-        px(cx - 8, headY + 8, skinDark, 1, 6);
-        px(cx + 7, headY + 8, skinDark, 1, 6);
-    } else {
-        px(cx - 7, headY + 2, ink, 14, 16);
-        px(cx - 6, headY + 3, skin, 12, 14);
-        px(cx - 6, headY + 14, skinDark, 12, 3);
-        px(cx - 6, headY + 3, skinHi, 6, 2);
-        px(cx - 7, headY + 8, skinDark, 1, 5);
-        px(cx + 6, headY + 8, skinDark, 1, 5);
-    }
-
-    const browY = headY + 7;
-    const eyeY = headY + 9;
-    if (!isFemale) {
-        px(cx - 6, browY, ink, 4, 1);
-        px(cx + 2, browY, ink, 4, 1);
-    } else {
-        px(cx - 5, browY, hair, 3, 1);
-        px(cx + 2, browY, hair, 3, 1);
-    }
-
-    if (isMed) {
-        px(cx - 5, eyeY + 1, ink, 3, 1);
-        px(cx + 2, eyeY + 1, ink, 3, 1);
-    } else {
-        px(cx - 5, eyeY, '#ffffff', 3, 2);
-        px(cx - 4, eyeY, ink, 2, 2);
-        px(cx + 2, eyeY, '#ffffff', 3, 2);
-        px(cx + 3, eyeY, ink, 2, 2);
-    }
-
-    px(cx, headY + 11, skinDark, 1, 2);
-    px(cx - 2, headY + 14, lip, isFemale ? 3 : 4, 1);
-
-    const st = (c.hairStyle || 0) % 5;
-    if (!isFemale) {
-        if (st === 0) {
-            px(cx - 8, headY, ink, 16, 6);
-            px(cx - 7, headY + 1, hair, 14, 4);
-            px(cx - 6, headY + 1, hairHi, 5, 2);
-            px(cx + 2, headY + 1, hairHi, 3, 1);
-        } else if (st === 1) {
-            px(cx - 8, headY, ink, 16, 6);
-            px(cx - 7, headY + 1, hair, 14, 4);
-            px(cx - 6, headY + 1, hairHi, 6, 2);
-            px(cx - 1, headY + 4, skin, 2, 2);
-        } else if (st === 2) {
-            px(cx - 3, headY - 3, ink, 6, 4);
-            px(cx - 2, headY - 2, hairHi, 4, 2);
-            px(cx - 8, headY + 1, ink, 16, 5);
-            px(cx - 7, headY + 2, hair, 14, 3);
-        } else if (st === 3) {
-            px(cx - 8, headY, ink, 16, 5);
-            px(cx - 7, headY + 1, hair, 14, 3);
-            px(cx - 5, headY + 1, hairHi, 8, 2);
-        } else {
-            px(cx - 4, headY + 3, skinHi, 3, 1);
-        }
-    } else {
-        if (st === 0) {
-            px(cx - 8, headY, ink, 16, 6);
-            px(cx - 7, headY + 1, hair, 14, 4);
-            px(cx - 5, headY + 1, hairHi, 5, 2);
-            px(cx - 8, headY + 5, ink, 3, 14);
-            px(cx - 7, headY + 6, hair, 2, 12);
-            px(cx + 5, headY + 5, ink, 3, 14);
-            px(cx + 6, headY + 6, hair, 2, 12);
-        } else if (st === 1) {
-            px(cx - 8, headY, ink, 16, 6);
-            px(cx - 7, headY + 1, hair, 14, 4);
-            px(cx - 4, headY + 1, hairHi, 6, 2);
-            px(cx - 8, headY + 5, ink, 3, 21);
-            px(cx - 7, headY + 6, hair, 2, 19);
-            px(cx + 5, headY + 5, ink, 3, 21);
-            px(cx + 6, headY + 6, hair, 2, 19);
-        } else if (st === 2) {
-            px(cx - 4, headY - 4, ink, 8, 5);
-            px(cx - 3, headY - 3, hair, 6, 3);
-            px(cx - 2, headY - 3, hairHi, 3, 1);
-            px(cx - 7, headY + 1, ink, 14, 5);
-            px(cx - 6, headY + 2, hair, 12, 3);
-            px(cx - 7, headY + 6, ink, 2, 7);
-            px(cx + 5, headY + 6, ink, 2, 7);
-        } else if (st === 3) {
-            px(cx - 7, headY + 1, ink, 14, 5);
-            px(cx - 6, headY + 2, hair, 12, 3);
-            px(cx - 4, headY + 2, hairHi, 5, 1);
-            for (let b = 0; b < 4; b++) {
-                px(cx - 9, headY + 6 + b * 3, ink, 3, 3);
-                px(cx - 8, headY + 7 + b * 3, b % 2 === 0 ? hair : hairHi, 2, 2);
-                px(cx + 6, headY + 6 + b * 3, ink, 3, 3);
-                px(cx + 7, headY + 7 + b * 3, b % 2 === 0 ? hair : hairHi, 2, 2);
-            }
-        } else {
-            px(cx - 7, headY + 1, ink, 14, 5);
-            px(cx - 6, headY + 2, hair, 12, 3);
-            px(cx - 5, headY + 2, hairHi, 4, 1);
-            px(cx - 7, headY + 6, ink, 2, 5);
-            px(cx + 5, headY + 6, ink, 2, 5);
-        }
-    }
-
-    const bodyY = headY + 18;
-    px(cx - 3, bodyY - 1, skinDark, 6, 2);
-
-    if (!isMed) {
-        const shift = poseMode === 'walk' ? (stepFrame === 1 ? 2 : -2) : 0;
-        if (!isFemale) {
-            px(cx - 9, bodyY + 1, ink, 18, 13);
-            px(cx - 8, bodyY + 2, out.main, 16, 11);
-            px(cx - 8, bodyY + 11, out.shade, 16, 2);
-            px(cx - 3, bodyY + 2, out.trim, 6, 11);
-            px(cx - 11, bodyY + 2, ink, 3, 11);
-            px(cx - 10, bodyY + 3, out.main, 2, 7);
-            px(cx - 10, bodyY + 10, skin, 2, 3);
-            px(cx + 8, bodyY + 2, ink, 3, 11);
-            px(cx + 8, bodyY + 3, out.main, 2, 7);
-            px(cx + 8, bodyY + 10, skin, 2, 3);
-            px(cx - 7, bodyY + 14, ink, 14, 16);
-            px(cx - 6, bodyY + 15, out.lower, 5, 14);
-            px(cx + 1, bodyY + 15, out.lower, 5, 14);
-            px(cx - 7, bodyY + 29 + shift, ink, 6, 4);
-            px(cx - 6, bodyY + 30 + shift, out.trim, 4, 2);
-            px(cx + 1, bodyY + 29 - shift, ink, 6, 4);
-            px(cx + 2, bodyY + 30 - shift, out.trim, 4, 2);
-        } else {
-            px(cx - 7, bodyY + 1, ink, 14, 12);
-            px(cx - 6, bodyY + 2, out.main, 12, 10);
-            px(cx - 2, bodyY + 2, out.trim, 4, 10);
-            px(cx - 9, bodyY + 2, ink, 2, 10);
-            px(cx - 8, bodyY + 3, out.main, 1, 6);
-            px(cx - 8, bodyY + 9, skin, 1, 3);
-            px(cx + 7, bodyY + 2, ink, 2, 10);
-            px(cx + 7, bodyY + 3, out.main, 1, 6);
-            px(cx + 7, bodyY + 9, skin, 1, 3);
-            px(cx - 8, bodyY + 13, ink, 16, 10);
-            px(cx - 7, bodyY + 14, out.lower, 14, 8);
-            px(cx - 7, bodyY + 20, out.trim, 14, 2);
-            px(cx - 5, bodyY + 23, ink, 3, 7 + shift);
-            px(cx - 4, bodyY + 23, skin, 1, 6 + shift);
-            px(cx + 2, bodyY + 23, ink, 3, 7 - shift);
-            px(cx + 3, bodyY + 23, skin, 1, 6 - shift);
-            px(cx - 6, bodyY + 29 + shift, ink, 4, 3);
-            px(cx + 2, bodyY + 29 - shift, ink, 4, 3);
-        }
-    } else {
-        const wSpan = isFemale ? 7 : 8;
-        px(cx - wSpan, bodyY + 1, ink, wSpan * 2, 11);
-        px(cx - wSpan + 1, bodyY + 2, out.main, wSpan * 2 - 2, 9);
-        px(cx - 2, bodyY + 2, out.trim, 4, 9);
-
-        px(cx - wSpan - 4, bodyY + 7, ink, 5, 4);
-        px(cx - wSpan - 3, bodyY + 8, out.main, 3, 2);
-        px(cx - wSpan - 4, bodyY + 10, skin, 2, 2);
-
-        px(cx + wSpan - 1, bodyY + 7, ink, 5, 4);
-        px(cx + wSpan, bodyY + 8, out.main, 3, 2);
-        px(cx + wSpan + 2, bodyY + 10, skin, 2, 2);
-
-        px(cx - 3, bodyY + 9, skin, 6, 2);
-
-        px(cx - 12, bodyY + 12, ink, 24, 9);
-        px(cx - 11, bodyY + 13, out.lower, 22, 7);
-        px(cx - 11, bodyY + 18, out.trim, 22, 2);
-    }
-
-    return cv;
-}
-
-const charCache = new Map();
-function getCharFrames(c) {
-    const key = `${c.gender}|${c.skin}|${c.hairStyle}|${c.outfitId}`;
-    if (charCache.has(key)) return charCache.get(key);
-    if (charCache.size > 160) charCache.delete(charCache.keys().next().value);
-
-    const specs = [
-        { mode: 'stand', step: 0, bob: 0 },
-        { mode: 'walk',  step: 1, bob: -2 },
-        { mode: 'walk',  step: 2, bob: -2 },
-        { mode: 'meditate', step: 0, bob: 0 }
-    ];
-
-    const frames = specs.map(sp => {
-        const spr = createCharacterSprite(c, sp.mode, sp.step);
-        const cv = document.createElement('canvas');
-        cv.width = 148;
-        cv.height = 136;
-        const cx = cv.getContext('2d');
-        cx.imageSmoothingEnabled = false;
-
-        cx.fillStyle = 'rgba(0, 0, 0, 0.34)';
-        cx.beginPath();
-        cx.ellipse(74, 122, sp.mode === 'meditate' ? 26 : 16, 5, 0, 0, Math.PI * 2);
-        cx.fill();
-
-        const topY = Math.round(122 - spr.height + sp.bob);
-        cx.drawImage(spr, Math.round(74 - spr.width / 2), topY);
-        return cv;
-    });
-
-    charCache.set(key, frames);
-    return frames;
-}
-
-function renderPreview() {
-    const pc = document.getElementById('previewCanvas');
-    if (!pc) return;
-    const px = pc.getContext('2d');
-    px.imageSmoothingEnabled = false;
-    px.clearRect(0, 0, pc.width, pc.height);
-    const spr = createCharacterSprite(cfg, 'stand', 0);
-    px.drawImage(spr, Math.round(47 - spr.width / 2), Math.round(59 - spr.height / 2));
-}
-
-function renderHairButtons() {
-    const hr = document.getElementById('hair-row');
-    hr.innerHTML = '';
-    const list = cfg.gender === 'female' ? HAIR_FEMALE : HAIR_MALE;
-    document.getElementById('hair-label').textContent = cfg.gender === 'female' ? 'Kiểu tóc Nữ' : 'Kiểu tóc Nam';
-    list.forEach((h, i) => {
-        const b = document.createElement('button');
-        b.className = 'mini-btn' + (i === cfg.hairStyle ? ' active' : '');
-        b.textContent = h;
-        b.onclick = () => {
-            cfg.hairStyle = i;
-            hr.querySelectorAll('.mini-btn').forEach(x => x.classList.remove('active'));
-            b.classList.add('active');
-            renderPreview();
-        };
-        hr.appendChild(b);
-    });
-}
-
-function initCreator() {
-    const sr = document.getElementById('skin-row');
-    SKIN_LIST.forEach((col, i) => {
-        const d = document.createElement('div');
-        d.className = 'swatch' + (i === 0 ? ' active' : '');
-        d.style.background = col;
-        d.onclick = () => {
-            cfg.skin = col;
-            sr.querySelectorAll('.swatch').forEach(x => x.classList.remove('active'));
-            d.classList.add('active');
-            renderPreview();
-        };
-        sr.appendChild(d);
-    });
-
-    renderHairButtons();
-
-    const or = document.getElementById('outfit-row');
-    OUTFIT_LIST.forEach((o, i) => {
-        const b = document.createElement('button');
-        b.className = 'mini-btn' + (i === 0 ? ' active' : '');
-        b.textContent = o.name;
-        b.onclick = () => {
-            cfg.outfitId = i;
-            or.querySelectorAll('.mini-btn').forEach(x => x.classList.remove('active'));
-            b.classList.add('active');
-            renderPreview();
-        };
-        or.appendChild(b);
-    });
-
-    const scr = document.getElementById('scene-row');
-    SCENES.forEach((sc, i) => {
-        const b = document.createElement('button');
-        b.className = 'mini-btn' + (i === 0 ? ' active' : '');
-        b.textContent = sc.name.split(' ')[0] + ' ' + sc.name.split(' ')[1];
-        b.onclick = () => selectScene(i);
-        scr.appendChild(b);
-    });
-
-    renderPreview();
-}
-
-function setGender(g, btn) {
-    cfg.gender = g;
-    document.querySelectorAll('#gender-row .mini-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    renderHairButtons();
-    renderPreview();
-}
-
-// Hào quang nhiều tầng theo mốc phút thiền, tối ưu ít lệnh vẽ để giữ máy mát
-let isMed = false, medStartAt = 0;
-function getEffectiveMedMinutes() {
-    if (testMedMinutesOverride !== null) return testMedMinutesOverride;
-    if (!isMed || !medStartAt) return 0;
-    return (Date.now() - medStartAt) / 60000;
-}
-
-function getAuraStyle(mins) {
-    if (mins >= 60) {
-        return {
-            rBase: 39,
-            c0: 'rgba(255, 253, 224, 0.90)',
-            c1: 'rgba(255, 224, 102, 0.40)',
-            c2: 'rgba(129, 212, 250, 0.20)',
-            ring1: 'rgba(255, 245, 157, 0.85)',
-            ring2: 'rgba(165, 214, 167, 0.82)',
-            beads: 10
-        };
-    }
-    if (mins >= 50) {
-        return {
-            rBase: 36,
-            c0: 'rgba(255, 250, 210, 0.84)',
-            c1: 'rgba(255, 213, 79, 0.36)',
-            c2: 'rgba(255, 183, 77, 0.14)',
-            ring1: 'rgba(255, 236, 153, 0.78)',
-            ring2: 'rgba(255, 213, 79, 0.72)',
-            beads: 8
-        };
-    }
-    if (mins >= 30) {
-        return {
-            rBase: 33,
-            c0: 'rgba(255, 248, 195, 0.78)',
-            c1: 'rgba(255, 202, 70, 0.32)',
-            c2: 'rgba(255, 167, 38, 0.10)',
-            ring1: 'rgba(255, 224, 130, 0.70)',
-            ring2: 'rgba(255, 202, 70, 0.60)',
-            beads: 6
-        };
-    }
-    if (mins >= 20) {
-        return {
-            rBase: 30,
-            c0: 'rgba(255, 246, 185, 0.72)',
-            c1: 'rgba(255, 193, 60, 0.28)',
-            c2: 'rgba(255, 183, 77, 0.06)',
-            ring1: 'rgba(255, 213, 79, 0.62)',
-            ring2: null,
-            beads: 4
-        };
-    }
-    if (mins >= 10) {
-        return {
-            rBase: 27,
-            c0: 'rgba(255, 244, 175, 0.66)',
-            c1: 'rgba(255, 185, 50, 0.24)',
-            c2: 'rgba(255, 185, 50, 0)',
-            ring1: 'rgba(255, 208, 92, 0.52)',
-            ring2: null,
-            beads: 0
-        };
-    }
-    return {
-        rBase: 24,
-        c0: 'rgba(255, 242, 160, 0.58)',
-        c1: 'rgba(255, 180, 45, 0.18)',
-        c2: 'rgba(255, 180, 45, 0)',
-        ring1: 'rgba(255, 200, 80, 0.42)',
-        ring2: null,
-        beads: 0
-    };
-}
-
-function drawMeditationAura(ctx, headX, headY, mins, time, lowPowerMode) {
-    const st = getAuraStyle(mins);
-    const breath = lowPowerMode ? 1 : (0.96 + Math.sin(time * 0.0015) * 0.04);
-    const r = st.rBase * breath;
-
-    ctx.save();
-    ctx.translate(Math.round(headX), Math.round(headY));
-
-    const grad = ctx.createRadialGradient(0, 0, 3, 0, 0, r * 1.42);
-    grad.addColorStop(0, st.c0);
-    grad.addColorStop(0.55, st.c1);
-    grad.addColorStop(0.88, st.c2);
-    grad.addColorStop(1, 'rgba(255, 213, 79, 0)');
-
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 1.42, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = st.ring1;
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.80, 0, Math.PI * 2);
-    ctx.stroke();
-
-    if (st.ring2) {
-        ctx.strokeStyle = st.ring2;
-        ctx.lineWidth = 1.1;
-        ctx.beginPath();
-        ctx.arc(0, 0, r * 1.12, 0, Math.PI * 2);
-        ctx.stroke();
-    }
-
-    if (st.beads > 0 && !lowPowerMode) {
-        const rot = time * 0.00028;
-        ctx.fillStyle = st.ring1;
-        for (let i = 0; i < st.beads; i++) {
-            const ang = rot + (i * Math.PI * 2) / st.beads;
-            const bx = Math.cos(ang) * (r * 0.96);
-            const by = Math.sin(ang) * (r * 0.96);
-            ctx.fillRect(Math.round(bx - 1.5), Math.round(by - 1.5), 3, 3);
-        }
-    }
-
-    ctx.restore();
-}
-
-// Nền cảnh có cache phần tĩnh để tiết kiệm CPU/GPU
-const FALLING_PETALS = [];
-for (let i = 0; i < 16; i++) {
-    FALLING_PETALS.push({
-        nx: ((i * 73) % 1000) / 1000,
-        ny: 0.34 + (((i * 127) % 620) / 1000),
-        speedY: 0.00042 + (i % 3) * 0.00012,
-        phase: i * 0.8,
-        size: (i % 2 === 0) ? 3 : 2
-    });
-}
-
-const staticBgCache = new Map();
-
-function buildStaticBackground(sc, W, H) {
-    const cv = document.createElement('canvas');
-    cv.width = W;
-    cv.height = H;
-    const bctx = cv.getContext('2d');
-
-    const horizonY = Math.round(H * 0.42);
-    const floorTopY = Math.round(H * 0.62);
-
-    const skyGrad = bctx.createLinearGradient(0, 0, 0, horizonY + 30);
-    skyGrad.addColorStop(0, sc.skyTop);
-    skyGrad.addColorStop(0.56, sc.skyMid);
-    skyGrad.addColorStop(1, sc.skyBot);
-    bctx.fillStyle = skyGrad;
-    bctx.fillRect(0, 0, W, horizonY + 30);
-
-    const sunPx = Math.round(W * sc.sunX);
-    const sunPy = Math.round(H * sc.sunY);
-    bctx.fillStyle = sc.sunCol;
-    bctx.beginPath(); bctx.arc(sunPx, sunPy, 18, 0, Math.PI * 2); bctx.fill();
-
-    const waterGrad = bctx.createLinearGradient(0, horizonY, 0, floorTopY + 12);
-    waterGrad.addColorStop(0, sc.waterTop);
-    waterGrad.addColorStop(1, sc.waterBot);
-    bctx.fillStyle = waterGrad;
-    bctx.fillRect(0, horizonY, W, floorTopY - horizonY + 12);
-
-    const peakX = Math.round(W * 0.45);
-    const peakTopY = Math.round(H * 0.21);
-    const cliffBaseY = Math.round(H * 0.50);
-
-    bctx.fillStyle = sc.cliffCol;
-    bctx.beginPath();
-    bctx.moveTo(peakX - Math.round(W * 0.11), cliffBaseY);
-    bctx.lineTo(peakX - 14, peakTopY);
-    bctx.lineTo(peakX + 12, peakTopY - 6);
-    bctx.lineTo(peakX + 34, peakTopY + 34);
-    bctx.lineTo(peakX + Math.round(W * 0.10), cliffBaseY);
-    bctx.closePath();
-    bctx.fill();
-
-    bctx.fillStyle = sc.cliffHi;
-    bctx.beginPath();
-    bctx.moveTo(peakX - 14, peakTopY);
-    bctx.lineTo(peakX + 12, peakTopY - 6);
-    bctx.lineTo(peakX + 18, cliffBaseY);
-    bctx.lineTo(peakX - 24, cliffBaseY);
-    bctx.closePath();
-    bctx.fill();
-
-    bctx.fillStyle = sc.cliffCol;
-    bctx.beginPath();
-    bctx.moveTo(peakX + Math.round(W * 0.06), cliffBaseY);
-    bctx.lineTo(peakX + Math.round(W * 0.12), Math.round(H * 0.34));
-    bctx.lineTo(peakX + Math.round(W * 0.18), cliffBaseY);
-    bctx.closePath();
-    bctx.fill();
-
-    const rightCliffX = Math.round(W * 0.80);
-    bctx.fillStyle = sc.cliffCol;
-    bctx.beginPath();
-    bctx.moveTo(rightCliffX, floorTopY);
-    bctx.lineTo(rightCliffX + Math.round(W * 0.04), Math.round(H * 0.18));
-    bctx.lineTo(W, Math.round(H * 0.10));
-    bctx.lineTo(W, floorTopY);
-    bctx.closePath();
-    bctx.fill();
-
-    bctx.fillStyle = sc.cliffHi;
-    bctx.beginPath();
-    bctx.moveTo(rightCliffX + Math.round(W * 0.04), Math.round(H * 0.18));
-    bctx.lineTo(rightCliffX + Math.round(W * 0.09), Math.round(H * 0.16));
-    bctx.lineTo(rightCliffX + Math.round(W * 0.08), floorTopY);
-    bctx.lineTo(rightCliffX + Math.round(W * 0.02), floorTopY);
-    bctx.closePath();
-    bctx.fill();
-
-    const px0 = rightCliffX + 12;
-    const py0 = Math.round(H * 0.37);
-    bctx.fillStyle = sc.pagodaCol;
-    bctx.fillRect(px0 - 16, py0 + 36, 32, 22);
-    for (let tier = 0; tier < 3; tier++) {
-        const ty = py0 + tier * 15;
-        bctx.fillStyle = sc.pagodaCol;
-        bctx.fillRect(px0 - 8, ty + 4, 16, 10);
-        bctx.fillStyle = sc.pagodaRoof;
-        bctx.beginPath();
-        bctx.moveTo(px0 - 15, ty + 5);
-        bctx.lineTo(px0, ty - 2);
-        bctx.lineTo(px0 + 15, ty + 5);
-        bctx.closePath();
-        bctx.fill();
-    }
-
-    const deckGrad = bctx.createLinearGradient(0, floorTopY, 0, H);
-    deckGrad.addColorStop(0, sc.deckDark);
-    deckGrad.addColorStop(0.22, sc.deckMain);
-    deckGrad.addColorStop(1, sc.deckLight);
-    bctx.fillStyle = deckGrad;
-    bctx.fillRect(0, floorTopY, W, H - floorTopY);
-
-    bctx.fillStyle = sc.deckDark;
-    for (let py = floorTopY + 14; py < H; py += 26) {
-        bctx.fillRect(0, py, W, 2);
-    }
-    for (let gx = 76; gx < W; gx += 92) {
-        bctx.fillRect(gx, floorTopY, 2, H - floorTopY);
-    }
-
-    const porchW = Math.max(72, Math.round(W * 0.11));
-    bctx.fillStyle = sc.deckDark;
-    bctx.fillRect(0, Math.round(H * 0.12), porchW, floorTopY - Math.round(H * 0.10));
-    bctx.fillRect(0, Math.round(H * 0.12), Math.round(W * 0.34), 32);
-    for (let wy = Math.round(H * 0.20); wy < floorTopY - 30; wy += 66) {
-        bctx.fillStyle = 'rgba(255, 195, 120, 0.20)';
-        bctx.fillRect(14, wy, porchW - 28, 46);
-        bctx.strokeStyle = sc.deckDark;
-        bctx.lineWidth = 3;
-        bctx.strokeRect(14, wy, porchW - 28, 46);
-    }
-
-    const lx = Math.round(W * 0.58);
-    const ly = floorTopY + Math.round((H - floorTopY) * 0.20);
-    bctx.fillStyle = 'rgba(0,0,0,0.32)';
-    bctx.beginPath(); bctx.ellipse(lx, ly + 28, 22, 6, 0, 0, Math.PI * 2); bctx.fill();
-    bctx.fillStyle = sc.cliffCol;
-    bctx.fillRect(lx - 14, ly + 20, 28, 7);
-    bctx.fillRect(lx - 7, ly + 4, 14, 16);
-    bctx.fillStyle = '#ffd54f';
-    bctx.fillRect(lx - 6, ly - 5, 12, 9);
-    bctx.fillStyle = sc.cliffHi;
-    bctx.beginPath();
-    bctx.moveTo(lx - 18, ly - 5);
-    bctx.lineTo(lx, ly - 18);
-    bctx.lineTo(lx + 18, ly - 5);
-    bctx.closePath();
-    bctx.fill();
-
-    return { cv, sunPx, floorTopY, porchW, rightCliffX };
-}
-
-function getStaticBackground(sc, W, H) {
-    const key = `${sc.id}_${W}_${H}`;
-    if (staticBgCache.has(key)) return staticBgCache.get(key);
-    if (staticBgCache.size > 16) staticBgCache.delete(staticBgCache.keys().next().value);
-    const built = buildStaticBackground(sc, W, H);
-    staticBgCache.set(key, built);
-    return built;
-}
-
-function drawBackgroundScene(ctx, sc, time, lowPowerMode) {
-    const W = VIEW_W;
-    const H = VIEW_H;
-    const base = getStaticBackground(sc, W, H);
-    const wind = lowPowerMode ? 0 : Math.sin(time * 0.0014 * sc.breeze);
-    const gust = lowPowerMode ? 0 : Math.sin(time * 0.0006 * sc.breeze + 1.4);
-
-    ctx.drawImage(base.cv, 0, 0);
-
-    ctx.fillStyle = sc.reflection;
-    for (let ry = Math.round(H * 0.42) + 18; ry < base.floorTopY - 8; ry += 14) {
-        const w = 18 + ((ry * 7) % 36);
-        const sway = lowPowerMode ? 0 : Math.round(Math.sin(time * 0.0016 + ry) * 7);
-        const rx = base.sunPx - Math.round(w / 2) + sway;
-        ctx.fillRect(rx, ry, w, 3);
-    }
-
-    if (sc.waterfall) {
-        ctx.fillStyle = 'rgba(225, 250, 255, 0.52)';
-        const wfX = base.rightCliffX + Math.round(W * 0.06);
-        const shimmer = lowPowerMode ? 0 : Math.round(Math.sin(time * 0.006) * 2);
-        ctx.fillRect(wfX + shimmer, Math.round(H * 0.43), 8, base.floorTopY - Math.round(H * 0.43));
-        ctx.fillRect(wfX + 16 - shimmer, Math.round(H * 0.46), 6, base.floorTopY - Math.round(H * 0.46));
-    }
-
-    const treeBaseX = base.porchW - 14;
-    const treeBaseY = base.floorTopY - 8;
-    const crownX = Math.round(W * 0.26);
-    const crownY = Math.round(H * 0.31);
-
-    ctx.strokeStyle = sc.deckDark;
-    ctx.lineWidth = 14;
-    ctx.beginPath();
-    ctx.moveTo(treeBaseX, treeBaseY);
-    ctx.quadraticCurveTo(treeBaseX + 36, Math.round(H * 0.43), crownX, crownY);
-    ctx.stroke();
-
-    ctx.strokeStyle = sc.deckMain;
-    ctx.lineWidth = 8;
-    ctx.beginPath();
-    ctx.moveTo(treeBaseX, treeBaseY);
-    ctx.quadraticCurveTo(treeBaseX + 36, Math.round(H * 0.43), crownX, crownY);
-    ctx.stroke();
-
-    const branchSway = wind * 7 + gust * 2.5;
-    ctx.strokeStyle = sc.deckMain;
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.moveTo(treeBaseX + 55, Math.round(H * 0.39));
-    ctx.quadraticCurveTo(crownX + 45, crownY + 25, crownX + 125 + branchSway, crownY + 42 + wind * 2);
-    ctx.stroke();
-
-    const clusters = [
-        { x: crownX, y: crownY - 10, r: 42, amp: 5 },
-        { x: crownX + 62, y: crownY + 14, r: 34, amp: 7 },
-        { x: crownX + 122, y: crownY + 40, r: 28, amp: 8 },
-        { x: crownX - 54, y: crownY + 34, r: 30, amp: 4 },
-        { x: base.rightCliffX + 36, y: base.floorTopY - 26, r: 36, amp: 6 },
-        { x: base.rightCliffX + 84, y: base.floorTopY - 12, r: 32, amp: 7 }
-    ];
-    clusters.forEach((cl, idx) => {
-        const dx = Math.round(wind * cl.amp * (0.7 + (idx % 3) * 0.2));
-        const dy = lowPowerMode ? 0 : Math.round(Math.sin(time * 0.0016 + idx) * 2);
-        ctx.fillStyle = sc.foliageMain;
-        ctx.beginPath(); ctx.arc(cl.x + dx, cl.y + dy, cl.r, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = sc.foliageHi;
-        ctx.beginPath(); ctx.arc(cl.x + dx - 5, cl.y + dy - 5, Math.round(cl.r * 0.62), 0, Math.PI * 2); ctx.fill();
-    });
-
-    if (!lowPowerMode) {
-        for (let i = 0; i < FALLING_PETALS.length; i++) {
-            const p = FALLING_PETALS[i];
-            p.ny += p.speedY;
-            if (p.ny > 0.98) p.ny = 0.34;
-            const px = Math.round(p.nx * W + Math.sin(time * 0.0016 + p.phase) * (14 * sc.breeze));
-            const py = Math.round(p.ny * H);
-            ctx.fillStyle = sc.petalCol;
-            ctx.fillRect(px, py, p.size, p.size);
-        }
-    }
-}
-
-// ============================================================================
-// 5. CONTROLS, WEBSOCKET SYNC & OPTIMIZED LOOP
-// ============================================================================
-const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d', { alpha: false });
 
 let myName = 'Hành Giả';
 let myNX = 0.50, myNY = 0.78, tNX = 0.50, tNY = 0.78;
 let walk = 0, wsDirty = false, lastSentAt = 0;
-const keys = {};
+let isMed = false, medStartAt = 0, testMedMinutesOverride = null;
+let lastRenderedAuraTier = -1;
 
-function resizeCanvas() {
-    const r = document.getElementById('game-frame').getBoundingClientRect();
-    VIEW_W = Math.max(360, Math.round(r.width));
-    VIEW_H = Math.max(540, Math.round(r.height));
-    canvas.width = VIEW_W;
-    canvas.height = VIEW_H;
-    ctx.imageSmoothingEnabled = false;
+let selectedRemoteId = null;
+let namasteUntil = 0;
+let myNamasteUntil = 0;
+let namastePopHideTimer = null;
+
+const remotes = {};
+const keys = Object.create(null);
+
+function markDirty() {
+  needsRender = true;
 }
-window.addEventListener('resize', resizeCanvas);
-resizeCanvas();
 
-window.addEventListener('keydown', e => {
-    if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
-    const k = e.key.toLowerCase();
-    keys[k] = true;
-    if (e.code === 'Space') { e.preventDefault(); toggleMeditate(); }
-    else if (k === 'm') toggleMusic();
+function getEffectiveMedMinutes() {
+  if (testMedMinutesOverride !== null) return testMedMinutesOverride;
+  if (!isMed || !medStartAt) return 0;
+  return (Date.now() - medStartAt) / 60000;
+}
+
+function getAuraTierIndex(mins) {
+  if (mins >= 60) return 6;
+  if (mins >= 50) return 5;
+  if (mins >= 40) return 4;
+  if (mins >= 30) return 3;
+  if (mins >= 20) return 2;
+  if (mins >= 10) return 1;
+  return 0;
+}
+
+function formatMedClock(totalSec) {
+  const s = Math.max(0, Math.floor(totalSec));
+  const hrs = Math.floor(s / 3600);
+  const mins = Math.floor((s % 3600) / 60);
+  const secs = s % 60;
+  if (hrs > 0) {
+    return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function getVNClockLabel() {
+  const d = new Date(Date.now() + 7 * 3600000);
+  return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+}
+
+// ============================================================================
+// 3. WEB AUDIO API SIÊU NHẸ (THAY YOUTUBE NGẦM -> KHÔNG NÓNG MÁY)
+// ============================================================================
+let audioCtx = null;
+let droneOsc1 = null;
+let droneOsc2 = null;
+let droneGain = null;
+let bellTimer = null;
+let isMusicOn = true;
+let userInteracted = false;
+
+function ensureAudioContext() {
+  const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextCtor) return null;
+  if (!audioCtx) {
+    audioCtx = new AudioContextCtor();
+    const sc = SCENES[currentSceneId] || SCENES[0];
+    droneGain = audioCtx.createGain();
+    droneGain.gain.value = 0.0001;
+
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 340;
+
+    droneOsc1 = audioCtx.createOscillator();
+    droneOsc1.type = 'sine';
+    droneOsc1.frequency.value = sc.droneFreq;
+
+    droneOsc2 = audioCtx.createOscillator();
+    droneOsc2.type = 'triangle';
+    droneOsc2.frequency.value = sc.droneFreq * 1.5;
+
+    const subGain = audioCtx.createGain();
+    subGain.gain.value = 0.18;
+
+    droneOsc1.connect(filter);
+    droneOsc2.connect(subGain);
+    subGain.connect(filter);
+    filter.connect(droneGain);
+    droneGain.connect(audioCtx.destination);
+
+    droneOsc1.start();
+    droneOsc2.start();
+  }
+  return audioCtx;
+}
+
+function applySceneDroneFreq() {
+  if (!audioCtx || !droneOsc1 || !droneOsc2) return;
+  const sc = SCENES[currentSceneId] || SCENES[0];
+  const now = audioCtx.currentTime;
+  droneOsc1.frequency.setTargetAtTime(sc.droneFreq, now, 0.4);
+  droneOsc2.frequency.setTargetAtTime(sc.droneFreq * 1.5, now, 0.4);
+}
+
+function playChimeNote(freq = 432, duration = 1.5) {
+  if (!isMusicOn) return;
+  const ctxAudio = ensureAudioContext();
+  if (!ctxAudio || ctxAudio.state === 'suspended') return;
+  const now = ctxAudio.currentTime;
+  const osc = ctxAudio.createOscillator();
+  const g = ctxAudio.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freq, now);
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(0.032, now + 0.04);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+  osc.connect(g);
+  g.connect(ctxAudio.destination);
+  osc.start(now);
+  osc.stop(now + duration + 0.05);
+}
+
+function startAmbientLoop() {
+  const ctxAudio = ensureAudioContext();
+  if (!ctxAudio) return;
+  ctxAudio.resume().then(() => {
+    applySceneDroneFreq();
+    droneGain.gain.setTargetAtTime(0.038, ctxAudio.currentTime, 0.5);
+    clearInterval(bellTimer);
+    bellTimer = setInterval(() => {
+      if (isMusicOn && !document.hidden && audioCtx && audioCtx.state === 'running') {
+        playChimeNote(396, 1.8);
+      }
+    }, 30000);
+  }).catch(() => {});
+}
+
+function stopAmbientLoop() {
+  clearInterval(bellTimer);
+  bellTimer = null;
+  if (audioCtx && droneGain) {
+    droneGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.2);
+    setTimeout(() => {
+      if (!isMusicOn && audioCtx && audioCtx.state === 'running') {
+        audioCtx.suspend().catch(() => {});
+      }
+    }, 300);
+  }
+}
+
+function syncMusicButton() {
+  const btn = document.getElementById('btn-music');
+  if (!btn) return;
+  btn.classList.toggle('active', isMusicOn);
+  btn.classList.toggle('muted', !isMusicOn);
+}
+
+function toggleMusic() {
+  isMusicOn = !isMusicOn;
+  syncMusicButton();
+  if (isMusicOn) {
+    startAmbientLoop();
+    playChimeNote(432, 1.2);
+  } else {
+    stopAmbientLoop();
+  }
+}
+
+function kickMusicOnFirstGesture() {
+  if (userInteracted) return;
+  userInteracted = true;
+  if (isMusicOn) startAmbientLoop();
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (!audioCtx) return;
+  if (document.hidden) {
+    if (audioCtx.state === 'running') audioCtx.suspend().catch(() => {});
+  } else {
+    if (isMusicOn) audioCtx.resume().catch(() => {});
+    markDirty();
+  }
 });
-window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 
-canvas.addEventListener('pointerdown', e => {
-    if (isMed) return;
-    const r = canvas.getBoundingClientRect();
-    tNX = (e.clientX - r.left) / r.width;
-    tNY = (e.clientY - r.top) / r.height;
-});
+// ============================================================================
+// 4. ĐỒ HỌA TĨNH CACHE (NỀN CẢNH + NHÂN VẬT + HÀO QUANG 1 SẮC VÀNG 6 MỐC)
+// ============================================================================
+const staticBgCache = new Map();
 
-function updateMedHUD() {
-    const el = document.getElementById('hud-med');
-    if (!el) return;
-    if (!isMed) {
-        el.textContent = walk > 0.01 ? 'Trạng thái: Đang đi' : 'Trạng thái: Đứng tĩnh';
+function buildStaticBackground(sc, W, H) {
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const bctx = cv.getContext('2d');
+
+  const horizonY = Math.round(H * 0.42);
+  const floorTopY = Math.round(H * 0.62);
+
+  // Bầu trời tĩnh
+  const skyGrad = bctx.createLinearGradient(0, 0, 0, horizonY + 30);
+  skyGrad.addColorStop(0, sc.skyTop);
+  skyGrad.addColorStop(0.56, sc.skyMid);
+  skyGrad.addColorStop(1, sc.skyBot);
+  bctx.fillStyle = skyGrad;
+  bctx.fillRect(0, 0, W, horizonY + 30);
+
+  // Mặt trời / trăng tĩnh
+  const sunPx = Math.round(W * sc.sunX);
+  const sunPy = Math.round(H * sc.sunY);
+  bctx.fillStyle = sc.sunCol;
+  bctx.beginPath();
+  bctx.arc(sunPx, sunPy, 18, 0, Math.PI * 2);
+  bctx.fill();
+
+  // Mặt nước tĩnh
+  const waterGrad = bctx.createLinearGradient(0, horizonY, 0, floorTopY + 12);
+  waterGrad.addColorStop(0, sc.waterTop);
+  waterGrad.addColorStop(1, sc.waterBot);
+  bctx.fillStyle = waterGrad;
+  bctx.fillRect(0, horizonY, W, floorTopY - horizonY + 12);
+
+  // Vệt bóng sáng tĩnh trên mặt nước
+  bctx.fillStyle = sc.reflection;
+  for (let ry = horizonY + 18; ry < floorTopY - 8; ry += 16) {
+    const w = 18 + ((ry * 7) % 34);
+    bctx.fillRect(sunPx - Math.round(w / 2), ry, w, 2);
+  }
+
+  // Vách núi xa & gần
+  const peakX = Math.round(W * 0.45);
+  const peakTopY = Math.round(H * 0.21);
+  const cliffBaseY = Math.round(H * 0.50);
+
+  bctx.fillStyle = sc.cliffCol;
+  bctx.beginPath();
+  bctx.moveTo(peakX - Math.round(W * 0.11), cliffBaseY);
+  bctx.lineTo(peakX - 14, peakTopY);
+  bctx.lineTo(peakX + 12, peakTopY - 6);
+  bctx.lineTo(peakX + 34, peakTopY + 34);
+  bctx.lineTo(peakX + Math.round(W * 0.10), cliffBaseY);
+  bctx.closePath();
+  bctx.fill();
+
+  bctx.fillStyle = sc.cliffHi;
+  bctx.beginPath();
+  bctx.moveTo(peakX - 14, peakTopY);
+  bctx.lineTo(peakX + 12, peakTopY - 6);
+  bctx.lineTo(peakX + 18, cliffBaseY);
+  bctx.lineTo(peakX - 24, cliffBaseY);
+  bctx.closePath();
+  bctx.fill();
+
+  bctx.fillStyle = sc.cliffCol;
+  bctx.beginPath();
+  bctx.moveTo(peakX + Math.round(W * 0.06), cliffBaseY);
+  bctx.lineTo(peakX + Math.round(W * 0.12), Math.round(H * 0.34));
+  bctx.lineTo(peakX + Math.round(W * 0.18), cliffBaseY);
+  bctx.closePath();
+  bctx.fill();
+
+  const rightCliffX = Math.round(W * 0.80);
+  bctx.fillStyle = sc.cliffCol;
+  bctx.beginPath();
+  bctx.moveTo(rightCliffX, floorTopY);
+  bctx.lineTo(rightCliffX + Math.round(W * 0.04), Math.round(H * 0.18));
+  bctx.lineTo(W, Math.round(H * 0.10));
+  bctx.lineTo(W, floorTopY);
+  bctx.closePath();
+  bctx.fill();
+
+  bctx.fillStyle = sc.cliffHi;
+  bctx.beginPath();
+  bctx.moveTo(rightCliffX + Math.round(W * 0.04), Math.round(H * 0.18));
+  bctx.lineTo(rightCliffX + Math.round(W * 0.09), Math.round(H * 0.16));
+  bctx.lineTo(rightCliffX + Math.round(W * 0.08), floorTopY);
+  bctx.lineTo(rightCliffX + Math.round(W * 0.02), floorTopY);
+  bctx.closePath();
+  bctx.fill();
+
+  if (sc.waterfall) {
+    bctx.fillStyle = 'rgba(225, 250, 255, 0.45)';
+    const wfX = rightCliffX + Math.round(W * 0.06);
+    bctx.fillRect(wfX, Math.round(H * 0.43), 8, floorTopY - Math.round(H * 0.43));
+    bctx.fillRect(wfX + 16, Math.round(H * 0.46), 6, floorTopY - Math.round(H * 0.46));
+  }
+
+  // Tháp cổ
+  const px0 = rightCliffX + 12;
+  const py0 = Math.round(H * 0.37);
+  bctx.fillStyle = sc.pagodaCol;
+  bctx.fillRect(px0 - 16, py0 + 36, 32, 22);
+  for (let tier = 0; tier < 3; tier++) {
+    const ty = py0 + tier * 15;
+    bctx.fillStyle = sc.pagodaCol;
+    bctx.fillRect(px0 - 8, ty + 4, 16, 10);
+    bctx.fillStyle = sc.pagodaRoof;
+    bctx.beginPath();
+    bctx.moveTo(px0 - 15, ty + 5);
+    bctx.lineTo(px0, ty - 2);
+    bctx.lineTo(px0 + 15, ty + 5);
+    bctx.closePath();
+    bctx.fill();
+  }
+
+  // Sàn gỗ
+  const deckGrad = bctx.createLinearGradient(0, floorTopY, 0, H);
+  deckGrad.addColorStop(0, sc.deckDark);
+  deckGrad.addColorStop(0.22, sc.deckMain);
+  deckGrad.addColorStop(1, sc.deckLight);
+  bctx.fillStyle = deckGrad;
+  bctx.fillRect(0, floorTopY, W, H - floorTopY);
+
+  bctx.fillStyle = sc.deckDark;
+  for (let py = floorTopY + 14; py < H; py += 26) bctx.fillRect(0, py, W, 2);
+  for (let gx = 76; gx < W; gx += 92) bctx.fillRect(gx, floorTopY, 2, H - floorTopY);
+
+  // Hiên trái
+  const porchW = Math.max(72, Math.round(W * 0.11));
+  bctx.fillStyle = sc.deckDark;
+  bctx.fillRect(0, Math.round(H * 0.12), porchW, floorTopY - Math.round(H * 0.10));
+  bctx.fillRect(0, Math.round(H * 0.12), Math.round(W * 0.34), 32);
+  for (let wy = Math.round(H * 0.20); wy < floorTopY - 30; wy += 66) {
+    bctx.fillStyle = 'rgba(255, 195, 120, 0.20)';
+    bctx.fillRect(14, wy, porchW - 28, 46);
+    bctx.strokeStyle = sc.deckDark;
+    bctx.lineWidth = 3;
+    bctx.strokeRect(14, wy, porchW - 28, 46);
+  }
+
+  // Đèn đá
+  const lx = Math.round(W * 0.58);
+  const ly = floorTopY + Math.round((H - floorTopY) * 0.20);
+  bctx.fillStyle = 'rgba(0,0,0,0.32)';
+  bctx.beginPath();
+  bctx.ellipse(lx, ly + 28, 22, 6, 0, 0, Math.PI * 2);
+  bctx.fill();
+  bctx.fillStyle = sc.cliffCol;
+  bctx.fillRect(lx - 14, ly + 20, 28, 7);
+  bctx.fillRect(lx - 7, ly + 4, 14, 16);
+  bctx.fillStyle = '#ffd54f';
+  bctx.fillRect(lx - 6, ly - 5, 12, 9);
+  bctx.fillStyle = sc.cliffHi;
+  bctx.beginPath();
+  bctx.moveTo(lx - 18, ly - 5);
+  bctx.lineTo(lx, ly - 18);
+  bctx.lineTo(lx + 18, ly - 5);
+  bctx.closePath();
+  bctx.fill();
+
+  // Cây tĩnh thanh tịnh (không đung đưa, không hoa rơi)
+  const treeBaseX = porchW - 14;
+  const treeBaseY = floorTopY - 8;
+  const crownX = Math.round(W * 0.26);
+  const crownY = Math.round(H * 0.31);
+
+  bctx.strokeStyle = sc.deckDark;
+  bctx.lineWidth = 14;
+  bctx.beginPath();
+  bctx.moveTo(treeBaseX, treeBaseY);
+  bctx.quadraticCurveTo(treeBaseX + 36, Math.round(H * 0.43), crownX, crownY);
+  bctx.stroke();
+
+  bctx.strokeStyle = sc.deckMain;
+  bctx.lineWidth = 8;
+  bctx.beginPath();
+  bctx.moveTo(treeBaseX, treeBaseY);
+  bctx.quadraticCurveTo(treeBaseX + 36, Math.round(H * 0.43), crownX, crownY);
+  bctx.stroke();
+
+  bctx.strokeStyle = sc.deckMain;
+  bctx.lineWidth = 5;
+  bctx.beginPath();
+  bctx.moveTo(treeBaseX + 55, Math.round(H * 0.39));
+  bctx.quadraticCurveTo(crownX + 45, crownY + 25, crownX + 125, crownY + 42);
+  bctx.stroke();
+
+  const clusters = [
+    { x: crownX, y: crownY - 10, r: 42 },
+    { x: crownX + 62, y: crownY + 14, r: 34 },
+    { x: crownX + 122, y: crownY + 40, r: 28 },
+    { x: crownX - 54, y: crownY + 34, r: 30 },
+    { x: rightCliffX + 36, y: floorTopY - 26, r: 36 },
+    { x: rightCliffX + 84, y: floorTopY - 12, r: 32 }
+  ];
+  clusters.forEach((cl) => {
+    bctx.fillStyle = sc.foliageMain;
+    bctx.beginPath();
+    bctx.arc(cl.x, cl.y, cl.r, 0, Math.PI * 2);
+    bctx.fill();
+    bctx.fillStyle = sc.foliageHi;
+    bctx.beginPath();
+    bctx.arc(cl.x - 5, cl.y - 5, Math.round(cl.r * 0.62), 0, Math.PI * 2);
+    bctx.fill();
+  });
+
+  return cv;
+}
+
+function getStaticBackground(sc, W, H) {
+  const key = `${sc.id}_${W}_${H}`;
+  if (staticBgCache.has(key)) return staticBgCache.get(key);
+  if (staticBgCache.size > 12) staticBgCache.delete(staticBgCache.keys().next().value);
+  const built = buildStaticBackground(sc, W, H);
+  staticBgCache.set(key, built);
+  return built;
+}
+
+// Hào quang 1 màu vàng, chuyển nhạt dần ra ngoài (transparent gradient),
+// chỉ đổi sang cấp vàng đậm & đẹp hơn tại đúng các mốc: 10, 20, 30, 40, 50, 60 phút
+const GOLD_AURA_TIERS = [
+  { r: 26, c0: 'rgba(255, 249, 210, 0.38)', c1: 'rgba(255, 232, 130, 0.14)' }, // < 10p
+  { r: 31, c0: 'rgba(255, 244, 175, 0.50)', c1: 'rgba(255, 222, 95, 0.20)' },  // 10p
+  { r: 36, c0: 'rgba(255, 238, 140, 0.62)', c1: 'rgba(255, 212, 65, 0.26)' },  // 20p
+  { r: 42, c0: 'rgba(255, 230, 105, 0.72)', c1: 'rgba(255, 198, 40, 0.32)' },  // 30p
+  { r: 48, c0: 'rgba(255, 221, 75, 0.80)',  c1: 'rgba(255, 182, 20, 0.38)' },  // 40p
+  { r: 55, c0: 'rgba(255, 210, 48, 0.88)',  c1: 'rgba(245, 162, 10, 0.44)' },  // 50p
+  { r: 64, c0: 'rgba(255, 200, 24, 0.95)',  c1: 'rgba(235, 140, 0, 0.50)' }    // 60p+
+];
+
+const auraCache = new Map();
+
+function getGoldenAuraCanvas(tierIdx) {
+  if (auraCache.has(tierIdx)) return auraCache.get(tierIdx);
+  const spec = GOLD_AURA_TIERS[tierIdx] || GOLD_AURA_TIERS[0];
+  const size = spec.r * 2 + 8;
+  const half = size / 2;
+  const cv = document.createElement('canvas');
+  cv.width = size;
+  cv.height = size;
+  const actx = cv.getContext('2d');
+
+  const grad = actx.createRadialGradient(half, half, 2, half, half, spec.r);
+  grad.addColorStop(0, spec.c0);
+  grad.addColorStop(0.52, spec.c1);
+  grad.addColorStop(1, 'rgba(255, 193, 7, 0)');
+
+  actx.fillStyle = grad;
+  actx.beginPath();
+  actx.arc(half, half, spec.r, 0, Math.PI * 2);
+  actx.fill();
+
+  auraCache.set(tierIdx, cv);
+  return cv;
+}
+
+function createCharacterSprite(c, poseMode, stepFrame) {
+  const W = 44, H = 58, S = 2;
+  const cv = document.createElement('canvas');
+  cv.width = W * S;
+  cv.height = H * S;
+  const x = cv.getContext('2d');
+  x.imageSmoothingEnabled = false;
+
+  const isFemale = c.gender === 'female';
+  const out = OUTFIT_LIST[c.outfitId] || OUTFIT_LIST[0];
+  const skin = c.skin || SKIN_LIST[0];
+  const skinDark = '#b86c48';
+  const skinHi = '#ffe8cf';
+  const hair = c.hairColor || '#1a2024';
+  const hairHi = c.hairShade || '#3d5059';
+  const ink = '#121316';
+  const lip = isFemale ? '#d96b82' : '#bd645c';
+
+  const px = (gx, gy, col, gw = 1, gh = 1) => {
+    x.fillStyle = col;
+    x.fillRect(Math.round(gx * S), Math.round(gy * S), Math.round(gw * S), Math.round(gh * S));
+  };
+
+  const isMed = poseMode === 'meditate';
+  const headY = isMed ? 14 : 4;
+  const cx = 22;
+
+  if (!isFemale) {
+    px(cx - 8, headY + 2, ink, 16, 16);
+    px(cx - 7, headY + 3, skin, 14, 14);
+    px(cx - 7, headY + 14, skinDark, 14, 3);
+    px(cx - 7, headY + 3, skinHi, 6, 2);
+    px(cx - 8, headY + 8, skinDark, 1, 6);
+    px(cx + 7, headY + 8, skinDark, 1, 6);
+  } else {
+    px(cx - 7, headY + 2, ink, 14, 16);
+    px(cx - 6, headY + 3, skin, 12, 14);
+    px(cx - 6, headY + 14, skinDark, 12, 3);
+    px(cx - 6, headY + 3, skinHi, 6, 2);
+    px(cx - 7, headY + 8, skinDark, 1, 5);
+    px(cx + 6, headY + 8, skinDark, 1, 5);
+  }
+
+  const browY = headY + 7;
+  const eyeY = headY + 9;
+  px(cx - 6, browY, isFemale ? hair : ink, 4, 1);
+  px(cx + 2, browY, isFemale ? hair : ink, 4, 1);
+
+  if (isMed) {
+    px(cx - 5, eyeY + 1, ink, 3, 1);
+    px(cx + 2, eyeY + 1, ink, 3, 1);
+  } else {
+    px(cx - 5, eyeY, '#ffffff', 3, 2);
+    px(cx - 4, eyeY, ink, 2, 2);
+    px(cx + 2, eyeY, '#ffffff', 3, 2);
+    px(cx + 3, eyeY, ink, 2, 2);
+  }
+
+  px(cx, headY + 11, skinDark, 1, 2);
+  px(cx - 2, headY + 14, lip, isFemale ? 3 : 4, 1);
+
+  const st = (c.hairStyle || 0) % 5;
+  if (!isFemale) {
+    if (st === 0) {
+      px(cx - 8, headY, ink, 16, 6);
+      px(cx - 7, headY + 1, hair, 14, 4);
+      px(cx - 6, headY + 1, hairHi, 5, 2);
+      px(cx + 2, headY + 1, hairHi, 3, 1);
+    } else if (st === 1) {
+      px(cx - 8, headY, ink, 16, 6);
+      px(cx - 7, headY + 1, hair, 14, 4);
+      px(cx - 6, headY + 1, hairHi, 6, 2);
+      px(cx - 1, headY + 4, skin, 2, 2);
+    } else if (st === 2) {
+      px(cx - 3, headY - 3, ink, 6, 4);
+      px(cx - 2, headY - 2, hairHi, 4, 2);
+      px(cx - 8, headY + 1, ink, 16, 5);
+      px(cx - 7, headY + 2, hair, 14, 3);
+    } else if (st === 3) {
+      px(cx - 8, headY, ink, 16, 5);
+      px(cx - 7, headY + 1, hair, 14, 3);
+      px(cx - 5, headY + 1, hairHi, 8, 2);
     } else {
-        const m = Math.floor(getEffectiveMedMinutes());
-        el.textContent = `Ngồi thiền: ${m} phút`;
+      px(cx - 4, headY + 3, skinHi, 3, 1);
     }
+  } else {
+    if (st === 0) {
+      px(cx - 8, headY, ink, 16, 6);
+      px(cx - 7, headY + 1, hair, 14, 4);
+      px(cx - 5, headY + 1, hairHi, 5, 2);
+      px(cx - 8, headY + 5, ink, 3, 14);
+      px(cx - 7, headY + 6, hair, 2, 12);
+      px(cx + 5, headY + 5, ink, 3, 14);
+      px(cx + 6, headY + 6, hair, 2, 12);
+    } else if (st === 1) {
+      px(cx - 8, headY, ink, 16, 6);
+      px(cx - 7, headY + 1, hair, 14, 4);
+      px(cx - 4, headY + 1, hairHi, 6, 2);
+      px(cx - 8, headY + 5, ink, 3, 21);
+      px(cx - 7, headY + 6, hair, 2, 19);
+      px(cx + 5, headY + 5, ink, 3, 21);
+      px(cx + 6, headY + 6, hair, 2, 19);
+    } else if (st === 2) {
+      px(cx - 4, headY - 4, ink, 8, 5);
+      px(cx - 3, headY - 3, hair, 6, 3);
+      px(cx - 2, headY - 3, hairHi, 3, 1);
+      px(cx - 7, headY + 1, ink, 14, 5);
+      px(cx - 6, headY + 2, hair, 12, 3);
+      px(cx - 7, headY + 6, ink, 2, 7);
+      px(cx + 5, headY + 6, ink, 2, 7);
+    } else if (st === 3) {
+      px(cx - 7, headY + 1, ink, 14, 5);
+      px(cx - 6, headY + 2, hair, 12, 3);
+      px(cx - 4, headY + 2, hairHi, 5, 1);
+      for (let b = 0; b < 4; b++) {
+        px(cx - 9, headY + 6 + b * 3, ink, 3, 3);
+        px(cx - 8, headY + 7 + b * 3, b % 2 === 0 ? hair : hairHi, 2, 2);
+        px(cx + 6, headY + 6 + b * 3, ink, 3, 3);
+        px(cx + 7, headY + 7 + b * 3, b % 2 === 0 ? hair : hairHi, 2, 2);
+      }
+    } else {
+      px(cx - 7, headY + 1, ink, 14, 5);
+      px(cx - 6, headY + 2, hair, 12, 3);
+      px(cx - 5, headY + 2, hairHi, 4, 1);
+      px(cx - 7, headY + 6, ink, 2, 5);
+      px(cx + 5, headY + 6, ink, 2, 5);
+    }
+  }
+
+  const bodyY = headY + 18;
+  px(cx - 3, bodyY - 1, skinDark, 6, 2);
+
+  if (!isMed) {
+    const shift = poseMode === 'walk' ? (stepFrame === 1 ? 2 : -2) : 0;
+    if (!isFemale) {
+      px(cx - 9, bodyY + 1, ink, 18, 13);
+      px(cx - 8, bodyY + 2, out.main, 16, 11);
+      px(cx - 8, bodyY + 11, out.shade, 16, 2);
+      px(cx - 3, bodyY + 2, out.trim, 6, 11);
+      px(cx - 11, bodyY + 2, ink, 3, 11);
+      px(cx - 10, bodyY + 3, out.main, 2, 7);
+      px(cx - 10, bodyY + 10, skin, 2, 3);
+      px(cx + 8, bodyY + 2, ink, 3, 11);
+      px(cx + 8, bodyY + 3, out.main, 2, 7);
+      px(cx + 8, bodyY + 10, skin, 2, 3);
+      px(cx - 7, bodyY + 14, ink, 14, 16);
+      px(cx - 6, bodyY + 15, out.lower, 5, 14);
+      px(cx + 1, bodyY + 15, out.lower, 5, 14);
+      px(cx - 7, bodyY + 29 + shift, ink, 6, 4);
+      px(cx - 6, bodyY + 30 + shift, out.trim, 4, 2);
+      px(cx + 1, bodyY + 29 - shift, ink, 6, 4);
+      px(cx + 2, bodyY + 30 - shift, out.trim, 4, 2);
+    } else {
+      px(cx - 7, bodyY + 1, ink, 14, 12);
+      px(cx - 6, bodyY + 2, out.main, 12, 10);
+      px(cx - 2, bodyY + 2, out.trim, 4, 10);
+      px(cx - 9, bodyY + 2, ink, 2, 10);
+      px(cx - 8, bodyY + 3, out.main, 1, 6);
+      px(cx - 8, bodyY + 9, skin, 1, 3);
+      px(cx + 7, bodyY + 2, ink, 2, 10);
+      px(cx + 7, bodyY + 3, out.main, 1, 6);
+      px(cx + 7, bodyY + 9, skin, 1, 3);
+      px(cx - 8, bodyY + 13, ink, 16, 10);
+      px(cx - 7, bodyY + 14, out.lower, 14, 8);
+      px(cx - 7, bodyY + 20, out.trim, 14, 2);
+      px(cx - 5, bodyY + 23, ink, 3, 7 + shift);
+      px(cx - 4, bodyY + 23, skin, 1, 6 + shift);
+      px(cx + 2, bodyY + 23, ink, 3, 7 - shift);
+      px(cx + 3, bodyY + 23, skin, 1, 6 - shift);
+      px(cx - 6, bodyY + 29 + shift, ink, 4, 3);
+      px(cx + 2, bodyY + 29 - shift, ink, 4, 3);
+    }
+  } else {
+    const wSpan = isFemale ? 7 : 8;
+    px(cx - wSpan, bodyY + 1, ink, wSpan * 2, 11);
+    px(cx - wSpan + 1, bodyY + 2, out.main, wSpan * 2 - 2, 9);
+    px(cx - 2, bodyY + 2, out.trim, 4, 9);
+
+    px(cx - wSpan - 4, bodyY + 7, ink, 5, 4);
+    px(cx - wSpan - 3, bodyY + 8, out.main, 3, 2);
+    px(cx - wSpan - 4, bodyY + 10, skin, 2, 2);
+
+    px(cx + wSpan - 1, bodyY + 7, ink, 5, 4);
+    px(cx + wSpan, bodyY + 8, out.main, 3, 2);
+    px(cx + wSpan + 2, bodyY + 10, skin, 2, 2);
+
+    px(cx - 3, bodyY + 9, skin, 6, 2);
+
+    px(cx - 12, bodyY + 12, ink, 24, 9);
+    px(cx - 11, bodyY + 13, out.lower, 22, 7);
+    px(cx - 11, bodyY + 18, out.trim, 22, 2);
+  }
+
+  return cv;
+}
+
+const charCache = new Map();
+function getCharFrames(c) {
+  const key = `${c.gender}|${c.skin}|${c.hairStyle}|${c.outfitId}`;
+  if (charCache.has(key)) return charCache.get(key);
+  if (charCache.size > 160) charCache.delete(charCache.keys().next().value);
+
+  const specs = [
+    { mode: 'stand', step: 0, bob: 0 },
+    { mode: 'walk',  step: 1, bob: -2 },
+    { mode: 'walk',  step: 2, bob: -2 },
+    { mode: 'meditate', step: 0, bob: 0 }
+  ];
+
+  const frames = specs.map((sp) => {
+    const spr = createCharacterSprite(c, sp.mode, sp.step);
+    const cv = document.createElement('canvas');
+    cv.width = 148;
+    cv.height = 136;
+    const cx = cv.getContext('2d');
+    cx.imageSmoothingEnabled = false;
+
+    cx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+    cx.beginPath();
+    cx.ellipse(74, 122, sp.mode === 'meditate' ? 26 : 16, 5, 0, 0, Math.PI * 2);
+    cx.fill();
+
+    const topY = Math.round(122 - spr.height + sp.bob);
+    cx.drawImage(spr, Math.round(74 - spr.width / 2), topY);
+    return cv;
+  });
+
+  charCache.set(key, frames);
+  return frames;
+}
+
+// ============================================================================
+// 5. UI, BẤM NGƯỜI CHƠI HIỆN NÚT _/\_ NAMASTE _/\_ (10S COOLDOWN) & HUD
+// ============================================================================
+const tipEl = document.getElementById('ui-tooltip');
+let tipTimer = null;
+
+function showTip(el) {
+  const t = el.getAttribute('data-tip');
+  if (!t) return;
+  tipEl.textContent = t;
+  tipEl.style.display = 'block';
+  const r = el.getBoundingClientRect();
+  tipEl.style.left = `${Math.min(window.innerWidth - tipEl.offsetWidth - 8, Math.max(8, r.left + r.width / 2 - tipEl.offsetWidth / 2))}px`;
+  tipEl.style.top = `${Math.max(8, r.bottom + 6)}px`;
+  clearTimeout(tipTimer);
+  tipTimer = setTimeout(() => { tipEl.style.display = 'none'; }, 2000);
+}
+
+function hideTip() {
+  tipEl.style.display = 'none';
+}
+
+function updateOnlineHUD() {
+  const count = Math.min(GAME_CONFIG.maxRoomPeople, 1 + Object.keys(remotes).length);
+  document.getElementById('hud-online').textContent = `● ${count} / ${MAX_ROOM_PEOPLE}`;
+}
+
+function updateMedTimerHUD() {
+  const box = document.getElementById('hud-med-timer');
+  const valEl = document.getElementById('hud-med-val');
+  if (!box || !valEl) return;
+
+  if (!isMed) {
+    box.classList.remove('active');
+    lastRenderedAuraTier = -1;
+    return;
+  }
+
+  box.classList.add('active');
+  const totalSec = testMedMinutesOverride !== null
+    ? testMedMinutesOverride * 60
+    : (medStartAt ? (Date.now() - medStartAt) / 1000 : 0);
+  valEl.textContent = formatMedClock(totalSec);
+
+  const curTier = getAuraTierIndex(getEffectiveMedMinutes());
+  if (curTier !== lastRenderedAuraTier) {
+    lastRenderedAuraTier = curTier;
+    wsDirty = true;
+    markDirty();
+  }
+}
+
+function hideNamastePopup() {
+  selectedRemoteId = null;
+  clearTimeout(namastePopHideTimer);
+  const pop = document.getElementById('namaste-pop');
+  if (pop) pop.classList.remove('visible');
+}
+
+function syncNamastePopup(nowMs = Date.now()) {
+  const pop = document.getElementById('namaste-pop');
+  if (!pop) return;
+
+  if (isMed || !selectedRemoteId || !remotes[selectedRemoteId]) {
+    pop.classList.remove('visible');
+    return;
+  }
+
+  const rp = remotes[selectedRemoteId];
+  const rx = Math.round(rp.nx * VIEW_W);
+  const ry = Math.round(rp.ny * VIEW_H);
+  const topY = ry - 122;
+  const headCy = rp.med ? (topY + 42) : (topY + 22);
+
+  pop.style.left = `${Math.max(78, Math.min(VIEW_W - 78, rx))}px`;
+  pop.style.top = `${Math.max(46, headCy - 34)}px`;
+  pop.classList.add('visible');
+
+  const remMs = Math.max(0, namasteUntil - nowMs);
+  const onCd = remMs > 0;
+  pop.disabled = onCd;
+  pop.classList.toggle('cooldown', onCd);
+  pop.textContent = onCd
+    ? `_/\\_ Namaste _/\\_ (${Math.ceil(remMs / 1000)}s)`
+    : '_/\\_ Namaste _/\\_';
+}
+
+function triggerNamasteToSelected() {
+  if (isMed || !selectedRemoteId || !remotes[selectedRemoteId]) return;
+  const nowMs = Date.now();
+  if (nowMs < namasteUntil) return;
+
+  namasteUntil = nowMs + NAMASTE_COOLDOWN_MS;
+  myNamasteUntil = performance.now() + NAMASTE_BADGE_MS;
+  playChimeNote(528, 0.8);
+  sendWs({ t: 'namaste', to: selectedRemoteId });
+  syncNamastePopup(nowMs);
+  markDirty();
+
+  clearTimeout(namastePopHideTimer);
+  namastePopHideTimer = setTimeout(() => {
+    hideNamastePopup();
+  }, 1100);
+}
+
+let activeGuideTab = 'sit';
+function toggleGuideDrawer() {
+  const dr = document.getElementById('guide-drawer');
+  const open = !dr.classList.contains('open');
+  dr.classList.toggle('open', open);
+  document.getElementById('btn-guide').classList.toggle('active', open);
+  if (open) renderGuideContent();
+}
+
+function switchGuideTab(tab) {
+  activeGuideTab = tab;
+  ['sit', 'vipassana', 'scenes'].forEach((t) => {
+    document.getElementById('gtab-' + t).classList.toggle('active', t === tab);
+  });
+  renderGuideContent();
+}
+
+function selectScene(id) {
+  currentSceneId = ((id % SCENES.length) + SCENES.length) % SCENES.length;
+  document.querySelectorAll('#scene-row .mini-btn').forEach((b, idx) => b.classList.toggle('active', idx === currentSceneId));
+  if (document.getElementById('guide-drawer').classList.contains('open')) renderGuideContent();
+  applySceneDroneFreq();
+  markDirty();
+}
+
+function renderGuideContent() {
+  const box = document.getElementById('guide-content');
+  if (!box) return;
+  if (activeGuideTab === 'sit') {
+    box.innerHTML = SIT_GUIDES.map((g) => `
+      <div class="card-box">
+        <div class="card-title">${g.title}</div>
+        <div>${g.body}</div>
+      </div>
+    `).join('');
+  } else if (activeGuideTab === 'vipassana') {
+    box.innerHTML = VIPASSANA_GUIDES.map((g) => `
+      <div class="card-box">
+        <div class="card-title">${g.title}</div>
+        <div>${g.body}</div>
+        <div style="margin-top:4px;">
+          <a class="ref-link" href="${g.url}" target="_blank" rel="noopener">${g.label}</a>
+        </div>
+      </div>
+    `).join('');
+  } else {
+    box.innerHTML = SCENES.map((sc) => `
+      <div class="card-box">
+        <div class="card-title">${sc.name} ${sc.id === currentSceneId ? '(Đang chọn)' : ''}</div>
+        <div>${sc.desc}</div>
+        <div style="margin-top:5px;">
+          <button class="mini-btn ${sc.id === currentSceneId ? 'active' : ''}" data-pick-scene="${sc.id}" type="button">Áp dụng nền này</button>
+        </div>
+      </div>
+    `).join('');
+    box.querySelectorAll('[data-pick-scene]').forEach((b) => {
+      b.onclick = () => selectScene(+b.dataset.pickScene);
+    });
+  }
+}
+
+let tipBannerIdx = 0;
+function renderTipBanner() {
+  const item = QUICK_TIPS[tipBannerIdx % QUICK_TIPS.length];
+  document.getElementById('tip-banner-title').textContent = item.title;
+  document.getElementById('tip-banner-body').textContent = item.body;
 }
 
 function toggleMeditate() {
-    isMed = !isMed;
-    document.getElementById('btn-meditate').classList.toggle('active', isMed);
-    if (isMed) {
-        tNX = myNX;
-        tNY = myNY;
-        walk = 0;
-        medStartAt = Date.now();
-        myNamasteUntil = 0;
-    } else {
-        medStartAt = 0;
-        if (testMedMinutesOverride !== null) testMedMinutesOverride = 0;
-    }
-    wsDirty = true;
-    syncNamasteButton(Date.now());
-    updateMedHUD();
-    flushMyState(true);
+  isMed = !isMed;
+  document.getElementById('btn-meditate').classList.toggle('active', isMed);
+  if (isMed) {
+    tNX = myNX;
+    tNY = myNY;
+    walk = 0;
+    medStartAt = Date.now();
+    myNamasteUntil = 0;
+    hideNamastePopup();
+  } else {
+    medStartAt = 0;
+    if (testMedMinutesOverride !== null) testMedMinutesOverride = 0;
+  }
+  wsDirty = true;
+  updateMedTimerHUD();
+  flushMyState(true);
+  markDirty();
 }
 
+function renderPreview() {
+  const pc = document.getElementById('previewCanvas');
+  if (!pc) return;
+  const px = pc.getContext('2d');
+  px.imageSmoothingEnabled = false;
+  px.clearRect(0, 0, pc.width, pc.height);
+  const spr = createCharacterSprite(cfg, 'stand', 0);
+  px.drawImage(spr, Math.round(47 - spr.width / 2), Math.round(59 - spr.height / 2));
+}
+
+function renderHairButtons() {
+  const hr = document.getElementById('hair-row');
+  hr.innerHTML = '';
+  const list = cfg.gender === 'female' ? HAIR_FEMALE : HAIR_MALE;
+  document.getElementById('hair-label').textContent = cfg.gender === 'female' ? 'Kiểu tóc Nữ' : 'Kiểu tóc Nam';
+  list.forEach((h, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mini-btn' + (i === cfg.hairStyle ? ' active' : '');
+    b.textContent = h;
+    b.onclick = () => {
+      cfg.hairStyle = i;
+      hr.querySelectorAll('.mini-btn').forEach((x) => x.classList.remove('active'));
+      b.classList.add('active');
+      renderPreview();
+    };
+    hr.appendChild(b);
+  });
+}
+
+function initUI() {
+  const sr = document.getElementById('skin-row');
+  SKIN_LIST.forEach((col, i) => {
+    const d = document.createElement('div');
+    d.className = 'swatch' + (i === 0 ? ' active' : '');
+    d.style.background = col;
+    d.onclick = () => {
+      cfg.skin = col;
+      sr.querySelectorAll('.swatch').forEach((x) => x.classList.remove('active'));
+      d.classList.add('active');
+      renderPreview();
+    };
+    sr.appendChild(d);
+  });
+
+  renderHairButtons();
+
+  const or = document.getElementById('outfit-row');
+  OUTFIT_LIST.forEach((o, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mini-btn' + (i === 0 ? ' active' : '');
+    b.textContent = o.name;
+    b.onclick = () => {
+      cfg.outfitId = i;
+      or.querySelectorAll('.mini-btn').forEach((x) => x.classList.remove('active'));
+      b.classList.add('active');
+      renderPreview();
+    };
+    or.appendChild(b);
+  });
+
+  const scr = document.getElementById('scene-row');
+  SCENES.forEach((sc, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mini-btn' + (i === 0 ? ' active' : '');
+    b.textContent = sc.name.split(' ').slice(0, 2).join(' ');
+    b.onclick = () => selectScene(i);
+    scr.appendChild(b);
+  });
+
+  renderPreview();
+
+  document.querySelectorAll('#gender-row .mini-btn').forEach((b) => {
+    b.onclick = () => {
+      cfg.gender = b.dataset.gender;
+      document.querySelectorAll('#gender-row .mini-btn').forEach((x) => x.classList.remove('active'));
+      b.classList.add('active');
+      renderHairButtons();
+      renderPreview();
+    };
+  });
+
+  document.getElementById('btn-meditate').onclick = toggleMeditate;
+  document.getElementById('btn-bg').onclick = () => selectScene(currentSceneId + 1);
+  document.getElementById('btn-guide').onclick = toggleGuideDrawer;
+  document.getElementById('btn-music').onclick = toggleMusic;
+  document.getElementById('btn-test').onclick = () => {
+    document.getElementById('test-panel').classList.toggle('open');
+  };
+  document.getElementById('namaste-pop').onclick = (e) => {
+    e.stopPropagation();
+    triggerNamasteToSelected();
+  };
+
+  document.querySelectorAll('.d-tab').forEach((t) => {
+    t.onclick = () => switchGuideTab(t.dataset.tab);
+  });
+
+  document.querySelectorAll('#test-panel .t-btn').forEach((b) => {
+    b.onclick = () => {
+      if (b.dataset.mins !== undefined) {
+        const mins = +b.dataset.mins;
+        testMedMinutesOverride = mins;
+        if (!isMed && mins > 0) toggleMeditate();
+        wsDirty = true;
+        updateMedTimerHUD();
+        flushMyState(true);
+        markDirty();
+      } else if (b.dataset.action === 'cycle-scene') {
+        selectScene(currentSceneId + 1);
+      } else if (b.dataset.action === 'reset-test') {
+        testMedMinutesOverride = null;
+        wsDirty = true;
+        updateMedTimerHUD();
+        flushMyState(true);
+        markDirty();
+      }
+    };
+  });
+
+  document.querySelectorAll('[data-tip]').forEach((el) => {
+    el.addEventListener('pointerenter', () => showTip(el));
+    el.addEventListener('pointerleave', hideTip);
+  });
+
+  document.getElementById('tip-banner').onclick = () => {
+    tipBannerIdx = (tipBannerIdx + 1) % QUICK_TIPS.length;
+    renderTipBanner();
+  };
+
+  document.getElementById('btn-enter').onclick = () => {
+    myName = (document.getElementById('name-input').value || '').trim() || 'Hành Giả';
+    document.getElementById('login-screen').classList.add('hidden');
+    document.getElementById('tip-banner').classList.add('visible');
+    renderTipBanner();
+    kickMusicOnFirstGesture();
+    connectWs();
+    markDirty();
+  };
+}
+
+// ============================================================================
+// 6. WEBSOCKET ĐỒNG BỘ CLOUDFLARE WORKER
+// ============================================================================
 let ws = null, myWsId = '', wsSyncTimer = null, wsRetryMs = 1000;
-const remotes = {};
 
-function getPeopleCount() {
-    return Math.min(MAX_ROOM_PEOPLE, 1 + Object.keys(remotes).length);
-}
-function updateOnlineHUD() {
-    document.getElementById('hud-online').textContent = `● ${getPeopleCount()} / ${MAX_ROOM_PEOPLE}`;
-}
 function sendWs(payload) {
-    if (ws && ws.readyState === 1) {
-        try { ws.send(JSON.stringify(payload)); } catch (_) {}
-    }
+  if (ws && ws.readyState === 1) {
+    try { ws.send(JSON.stringify(payload)); } catch (_) {}
+  }
 }
+
 function flushMyState(force = false) {
-    const now = Date.now();
-    // Khi đang ngồi thiền đứng yên: chỉ gửi nhịp giữ trạng thái mỗi ~8s (trừ khi vừa bấm thiền/đổi trạng thái)
-    const minGap = isMed ? 8000 : 180;
-    if (!force && !wsDirty && now - lastSentAt < minGap) return;
+  const now = Date.now();
+  const minGap = isMed ? 8000 : 200;
+  if (!force && !wsDirty && now - lastSentAt < minGap) return;
 
-    lastSentAt = now;
-    wsDirty = false;
-    sendWs({
-        t: 'move',
-        nx: Math.round(myNX * 1000),
-        ny: Math.round(myNY * 1000),
-        med: isMed,
-        mm: Math.floor(getEffectiveMedMinutes())
-    });
-}
-
-function connectWs() {
-    if (ws && ws.readyState <= 1) return;
-    ws = new WebSocket(WS_URL);
-
-    ws.onopen = () => {
-        wsRetryMs = 1000;
-        sendWs({ t: 'join', n: myName, c: cfg });
-        lastSentAt = Date.now();
-        startWsSync();
-    };
-
-    ws.onmessage = (ev) => {
-        let d;
-        try { d = JSON.parse(ev.data); } catch (_) { return; }
-
-        if (d.t === 'welcome') {
-            myWsId = d.id || '';
-            for (const k in remotes) delete remotes[k];
-            for (const p of (d.players || [])) {
-                if (p && p.id && p.id !== myWsId) upsertRemote(p);
-            }
-            updateOnlineHUD();
-        } else if (d.t === 'state' && d.p && d.p.id && d.p.id !== myWsId) {
-            upsertRemote(d.p);
-            updateOnlineHUD();
-        } else if (d.t === 'namaste' && d.id && d.id !== myWsId) {
-            const rp = remotes[d.id];
-            if (rp && !rp.med) rp.namasteUntil = performance.now() + NAMASTE_BADGE_MS;
-        } else if (d.t === 'leave' && d.id) {
-            delete remotes[d.id];
-            updateOnlineHUD();
-        }
-    };
-
-    ws.onclose = () => {
-        setTimeout(connectWs, wsRetryMs);
-        wsRetryMs = Math.min(8000, wsRetryMs * 1.5);
-    };
-    ws.onerror = () => {
-        try { ws.close(); } catch (_) {}
-    };
+  lastSentAt = now;
+  wsDirty = false;
+  sendWs({
+    t: 'move',
+    nx: Math.round(myNX * 1000),
+    ny: Math.round(myNY * 1000),
+    med: isMed,
+    mm: Math.floor(getEffectiveMedMinutes())
+  });
 }
 
 function upsertRemote(p) {
-    const rnx = Math.max(0.05, Math.min(0.95, (p.nx ?? 500) / 1000));
-    const rny = Math.max(0.66, Math.min(0.96, (p.ny ?? 780) / 1000));
-    let rp = remotes[p.id];
-    if (!rp) {
-        if (Object.keys(remotes).length >= MAX_CONNS) return;
-        remotes[p.id] = {
-            id: p.id,
-            name: p.name || 'Hành Giả',
-            cfg: p.cfg || cfg,
-            nx: rnx, ny: rny,
-            tnx: rnx, tny: rny,
-            med: !!p.med,
-            walk: 0,
-            medMins: p.mm || 0,
-            namasteUntil: 0
-        };
-    } else {
-        rp.name = p.name || rp.name;
-        if (p.cfg) rp.cfg = p.cfg;
-        rp.tnx = rnx;
-        rp.tny = rny;
-        rp.med = !!p.med;
-        rp.medMins = p.mm || 0;
-        if (rp.med) rp.namasteUntil = 0;
+  if (!p || !p.id || p.id === myWsId) return;
+  const rnx = Math.max(0.05, Math.min(0.95, (p.nx ?? 500) / 1000));
+  const rny = Math.max(0.66, Math.min(0.96, (p.ny ?? 780) / 1000));
+  let rp = remotes[p.id];
+  if (!rp) {
+    if (Object.keys(remotes).length >= MAX_CONNS) return;
+    remotes[p.id] = {
+      id: p.id,
+      name: p.name || 'Hành Giả',
+      cfg: p.cfg || cfg,
+      nx: rnx,
+      ny: rny,
+      tnx: rnx,
+      tny: rny,
+      med: !!p.med,
+      walk: 0,
+      medMins: p.mm || 0,
+      namasteUntil: 0
+    };
+  } else {
+    rp.name = p.name || rp.name;
+    if (p.cfg) rp.cfg = p.cfg;
+    rp.tnx = rnx;
+    rp.tny = rny;
+    rp.med = !!p.med;
+    rp.medMins = p.mm || 0;
+    if (rp.med) rp.namasteUntil = 0;
+  }
+  markDirty();
+}
+
+function connectWs() {
+  if (ws && ws.readyState <= 1) return;
+  ws = new WebSocket(WS_URL);
+
+  ws.onopen = () => {
+    wsRetryMs = 1000;
+    sendWs({ t: 'join', n: myName, c: cfg });
+    lastSentAt = Date.now();
+    clearInterval(wsSyncTimer);
+    wsSyncTimer = setInterval(() => flushMyState(false), 240);
+  };
+
+  ws.onmessage = (ev) => {
+    let d;
+    try { d = JSON.parse(ev.data); } catch (_) { return; }
+
+    if (d.t === 'welcome') {
+      myWsId = d.id || '';
+      for (const k in remotes) delete remotes[k];
+      for (const p of (d.players || [])) upsertRemote(p);
+      updateOnlineHUD();
+      markDirty();
+    } else if (d.t === 'state' && d.p) {
+      upsertRemote(d.p);
+      updateOnlineHUD();
+    } else if (d.t === 'namaste' && d.id && d.id !== myWsId) {
+      const rp = remotes[d.id];
+      if (rp && !rp.med) {
+        rp.namasteUntil = performance.now() + NAMASTE_BADGE_MS;
+        markDirty();
+      }
+    } else if (d.t === 'leave' && d.id) {
+      if (selectedRemoteId === d.id) hideNamastePopup();
+      delete remotes[d.id];
+      updateOnlineHUD();
+      markDirty();
     }
+  };
+
+  ws.onclose = () => {
+    setTimeout(connectWs, wsRetryMs);
+    wsRetryMs = Math.min(8000, wsRetryMs * 1.5);
+  };
+
+  ws.onerror = () => {
+    try { ws.close(); } catch (_) {}
+  };
 }
 
-function startWsSync() {
-    if (wsSyncTimer) return;
-    wsSyncTimer = setInterval(() => flushMyState(false), 220);
+// ============================================================================
+// 7. ĐIỀU KHIỂN, CHỌN NGƯỜI CHƠI & VÒNG LẶP VẼ THEO SỰ KIỆN (SIÊU MÁT MÁY)
+// ============================================================================
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d', { alpha: false });
+
+function resizeCanvas() {
+  const r = document.getElementById('game-frame').getBoundingClientRect();
+  VIEW_W = Math.max(360, Math.round(r.width));
+  VIEW_H = Math.max(540, Math.round(r.height));
+  canvas.width = VIEW_W;
+  canvas.height = VIEW_H;
+  ctx.imageSmoothingEnabled = false;
+  markDirty();
 }
 
-function enterGame() {
-    myName = (document.getElementById('name-input').value || '').trim() || 'Hành Giả';
-    document.getElementById('login-screen').style.display = 'none';
-    document.getElementById('tip-banner').style.display = 'flex';
-    renderTipBanner();
-    syncNamasteButton(Date.now());
-    kickMusicOnFirstGesture();
-    connectWs();
+window.addEventListener('resize', resizeCanvas);
+window.addEventListener('pointerdown', kickMusicOnFirstGesture, { once: true });
+window.addEventListener('keydown', (e) => {
+  kickMusicOnFirstGesture();
+  if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+  const k = e.key.toLowerCase();
+  keys[k] = true;
+  if (e.code === 'Space') {
+    e.preventDefault();
+    toggleMeditate();
+  } else if (k === 'm') {
+    toggleMusic();
+  } else if (k === 'b') {
+    selectScene(currentSceneId + 1);
+  }
+  markDirty();
+}, { passive: false });
+
+window.addEventListener('keyup', (e) => {
+  keys[e.key.toLowerCase()] = false;
+  markDirty();
+});
+
+function pickRemoteAtPoint(px, py) {
+  let hit = null;
+  let bestNy = -1;
+  for (const id in remotes) {
+    const rp = remotes[id];
+    const rx = rp.nx * VIEW_W;
+    const ry = rp.ny * VIEW_H;
+    if (Math.abs(px - rx) <= 30 && py >= ry - 118 && py <= ry + 14) {
+      if (rp.ny >= bestNy) {
+        bestNy = rp.ny;
+        hit = rp;
+      }
+    }
+  }
+  return hit;
 }
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (isMed) return;
+  const r = canvas.getBoundingClientRect();
+  const px = e.clientX - r.left;
+  const py = e.clientY - r.top;
+
+  // Bấm trúng người chơi bên cạnh -> hiện nút _/\_ Namaste _/\_
+  const clickedPlayer = pickRemoteAtPoint(px, py);
+  if (clickedPlayer) {
+    selectedRemoteId = clickedPlayer.id;
+    syncNamastePopup(Date.now());
+    markDirty();
+    return;
+  }
+
+  // Bấm vào sàn trống -> ẩn nút Namaste & di chuyển tới điểm chạm
+  hideNamastePopup();
+  tNX = px / r.width;
+  tNY = py / r.height;
+  markDirty();
+});
 
 function clampFloorNorm(nx, ny) {
-    return {
-        nx: Math.max(0.05, Math.min(0.95, nx)),
-        ny: Math.max(0.66, Math.min(0.96, ny))
-    };
+  return {
+    nx: Math.max(0.05, Math.min(0.95, nx)),
+    ny: Math.max(0.66, Math.min(0.96, ny))
+  };
 }
 
-function stepSim() {
-    let moved = false;
-    if (!isMed) {
-        let vx = 0, vy = 0;
-        if (keys['w'] || keys['arrowup']) vy -= 1;
-        if (keys['s'] || keys['arrowdown']) vy += 1;
-        if (keys['a'] || keys['arrowleft']) vx -= 1;
-        if (keys['d'] || keys['arrowright']) vx += 1;
+function stepSim(dt) {
+  let moved = false;
+  let anyActive = false;
+  const stepPx = PLAYER_SPEED_PX_SEC * dt;
+  const walkAnimStep = WALK_ANIM_SPEED * dt;
 
-        if (vx || vy) {
-            const l = Math.hypot(vx, vy);
-            const next = clampFloorNorm(myNX + (vx / l) * 0.0042, myNY + (vy / l) * 0.0068);
-            myNX = next.nx; myNY = next.ny;
-            tNX = myNX; tNY = myNY;
-            walk += 0.24;
-            moved = true;
-        } else {
-            const clamped = clampFloorNorm(tNX, tNY);
-            tNX = clamped.nx; tNY = clamped.ny;
-            const dx = (tNX - myNX) * VIEW_W;
-            const dy = (tNY - myNY) * VIEW_H;
-            const d = Math.hypot(dx, dy);
-            if (d > 3.2) {
-                myNX += ((dx / d) * 3.2) / VIEW_W;
-                myNY += ((dy / d) * 3.2) / VIEW_H;
-                walk += 0.24;
-                moved = true;
-            } else {
-                walk = 0;
-            }
-        }
-    }
-    if (moved) wsDirty = true;
+  if (!isMed) {
+    let vx = 0, vy = 0;
+    if (keys['w'] || keys['arrowup']) vy -= 1;
+    if (keys['s'] || keys['arrowdown']) vy += 1;
+    if (keys['a'] || keys['arrowleft']) vx -= 1;
+    if (keys['d'] || keys['arrowright']) vx += 1;
 
-    for (const id in remotes) {
-        const rp = remotes[id];
-        const dx = rp.tnx - rp.nx, dy = rp.tny - rp.ny;
-        if (Math.abs(dx) > 0.001 || Math.abs(dy) > 0.001) {
-            rp.nx += dx * 0.25; rp.ny += dy * 0.25; rp.walk += 0.22;
-        } else {
-            rp.nx = rp.tnx; rp.ny = rp.tny; rp.walk = 0;
-        }
+    if (vx || vy) {
+      const len = Math.hypot(vx, vy);
+      const next = clampFloorNorm(
+        myNX + ((vx / len) * stepPx) / VIEW_W,
+        myNY + ((vy / len) * stepPx) / VIEW_H
+      );
+      myNX = next.nx;
+      myNY = next.ny;
+      tNX = myNX;
+      tNY = myNY;
+      walk += walkAnimStep;
+      moved = true;
+      anyActive = true;
+    } else {
+      const clamped = clampFloorNorm(tNX, tNY);
+      tNX = clamped.nx;
+      tNY = clamped.ny;
+      const dx = (tNX - myNX) * VIEW_W;
+      const dy = (tNY - myNY) * VIEW_H;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 3.2) {
+        const move = Math.min(dist, stepPx);
+        myNX += ((dx / dist) * move) / VIEW_W;
+        myNY += ((dy / dist) * move) / VIEW_H;
+        walk += walkAnimStep;
+        moved = true;
+        anyActive = true;
+      } else if (walk !== 0) {
+        walk = 0;
+        anyActive = true;
+      }
     }
+  }
+  if (moved) wsDirty = true;
+
+  const lerpFactor = 1 - Math.exp(-14 * dt);
+  for (const id in remotes) {
+    const rp = remotes[id];
+    const dx = rp.tnx - rp.nx;
+    const dy = rp.tny - rp.ny;
+    if (Math.abs(dx) > 0.001 || Math.abs(dy) > 0.001) {
+      rp.nx += dx * lerpFactor;
+      rp.ny += dy * lerpFactor;
+      rp.walk += walkAnimStep;
+      anyActive = true;
+    } else {
+      rp.nx = rp.tnx;
+      rp.ny = rp.tny;
+      if (rp.walk !== 0) {
+        rp.walk = 0;
+        anyActive = true;
+      }
+    }
+  }
+
+  return anyActive;
 }
 
-function drawPerson(ctx, e, t, lowPowerMode) {
-    const rx = Math.round(e.nx * VIEW_W);
-    const ry = Math.round(e.ny * VIEW_H);
-    const frames = getCharFrames(e.cfg);
-    const idx = e.med ? 3 : (e.walk > 0.01 ? (Math.sin(e.walk) >= 0 ? 1 : 2) : 0);
-    const topY = ry - 122 + (idx === 1 || idx === 2 ? -2 : 0);
-    const headCy = e.med ? (topY + 42) : (topY + 22);
+function drawPerson(e, nowPerf) {
+  const rx = Math.round(e.nx * VIEW_W);
+  const ry = Math.round(e.ny * VIEW_H);
+  const frames = getCharFrames(e.cfg);
+  const idx = e.med ? 3 : (e.walk > 0.01 ? (Math.sin(e.walk) >= 0 ? 1 : 2) : 0);
+  const topY = ry - 122 + (idx === 1 || idx === 2 ? -2 : 0);
+  const headCy = e.med ? (topY + 42) : (topY + 22);
 
-    if (e.med || (e.medMins || 0) > 0) {
-        drawMeditationAura(ctx, rx, headCy, e.medMins || 0, t, lowPowerMode);
-    }
+  // Hào quang 1 màu vàng tản sáng mờ dần ra ngoài, chỉ đổi cấp tại các mốc 10..60p
+  if (e.med || (e.medMins || 0) > 0) {
+    const tierIdx = getAuraTierIndex(e.medMins || 0);
+    const auraCv = getGoldenAuraCanvas(tierIdx);
+    ctx.drawImage(auraCv, Math.round(rx - auraCv.width / 2), Math.round(headCy - auraCv.height / 2));
+  }
 
-    ctx.drawImage(frames[idx], rx - 74, topY);
+  ctx.drawImage(frames[idx], rx - 74, topY);
 
-    if (!e.med && e.namasteUntil && t < e.namasteUntil) {
-        ctx.font = 'bold 12px "Courier New", monospace';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#ffe082';
-        ctx.fillText('🙏 Namaste', rx, Math.max(14, headCy - 30));
-    }
+  if (!e.med && e.namasteUntil && nowPerf < e.namasteUntil) {
+    ctx.font = 'bold 11px "Courier New", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffe082';
+    ctx.fillText('_/\\_ Namaste _/\\_', rx, Math.max(16, headCy - 30));
+  }
 
-    if (e.name) {
-        ctx.font = 'bold 10px "Courier New", monospace';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#ffeb3b';
-        ctx.fillText(e.name, rx, Math.max(26, headCy - 18));
-    }
+  if (e.name) {
+    ctx.font = 'bold 10px "Courier New", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffeb3b';
+    ctx.fillText(e.name, rx, Math.max(28, headCy - 18));
+  }
 }
 
-let lastHudTick = 0, lastMedRender = 0;
+// Bộ đếm 1 giây độc lập: cập nhật đồng hồ, đếm thời gian thiền & hồi chiêu 10s Namaste
+setInterval(() => {
+  document.getElementById('hud-clock').textContent = getVNClockLabel();
+  if (isMed) updateMedTimerHUD();
+  if (selectedRemoteId) syncNamastePopup(Date.now());
+}, 1000);
+
+let prevNow = 0;
 const actors = [];
 
 function loop(now) {
-    requestAnimationFrame(loop);
-    if (document.hidden) return;
+  requestAnimationFrame(loop);
+  if (document.hidden) {
+    prevNow = now;
+    return;
+  }
 
-    // Khi đang ngồi thiền tĩnh tại, giới hạn nhịp vẽ lại nền/hào quang ~20fps để máy mát hơn
-    const sittingStill = isMed && Object.keys(remotes).length === 0;
-    if (sittingStill && now - lastMedRender < 48) return;
-    lastMedRender = now;
+  const dt = prevNow ? Math.min(0.05, (now - prevNow) / 1000) : 0.016;
+  prevNow = now;
 
-    if (now - lastHudTick >= 1000) {
-        lastHudTick = now;
-        document.getElementById('hud-clock').textContent = getVNClock().label;
-        syncNamasteButton(Date.now());
-        updateMedHUD();
+  const moving = stepSim(dt);
+
+  let hasNamasteBadge = myNamasteUntil > now;
+  if (!hasNamasteBadge && myNamasteUntil !== 0) {
+    myNamasteUntil = 0;
+    needsRender = true;
+  }
+  for (const id in remotes) {
+    const rp = remotes[id];
+    if (rp.namasteUntil > now) {
+      hasNamasteBadge = true;
+    } else if (rp.namasteUntil !== 0) {
+      rp.namasteUntil = 0;
+      needsRender = true;
     }
+  }
 
-    stepSim();
+  // Nếu không có ai di chuyển, không có lời chào đang hiện và không có thay đổi mới -> nghỉ vẽ để máy mát tuyệt đối
+  if (!moving && !hasNamasteBadge && !needsRender) return;
+  needsRender = false;
 
-    const sc = SCENES[currentSceneId] || SCENES[0];
-    drawBackgroundScene(ctx, sc, now, sittingStill);
+  const sc = SCENES[currentSceneId] || SCENES[0];
+  ctx.drawImage(getStaticBackground(sc, VIEW_W, VIEW_H), 0, 0);
 
-    actors.length = 0;
-    actors.push({
-        nx: myNX, ny: myNY, name: myName, cfg,
-        med: isMed, walk,
-        medMins: getEffectiveMedMinutes(),
-        namasteUntil: myNamasteUntil
-    });
-    for (const id in remotes) {
-        actors.push(remotes[id]);
-        if (actors.length >= MAX_ROOM_PEOPLE) break;
-    }
-    actors.sort((a, b) => a.ny - b.ny);
-    for (let i = 0; i < actors.length; i++) drawPerson(ctx, actors[i], now, sittingStill);
+  actors.length = 0;
+  actors.push({
+    nx: myNX,
+    ny: myNY,
+    name: myName,
+    cfg,
+    med: isMed,
+    walk,
+    medMins: getEffectiveMedMinutes(),
+    namasteUntil: myNamasteUntil
+  });
+  for (const id in remotes) {
+    actors.push(remotes[id]);
+    if (actors.length >= MAX_ROOM_PEOPLE) break;
+  }
+  actors.sort((a, b) => a.ny - b.ny);
+  for (let i = 0; i < actors.length; i++) drawPerson(actors[i], now);
+
+  if (selectedRemoteId) syncNamastePopup(Date.now());
 }
 
-initCreator();
-syncNamasteButton(Date.now());
-updateMedHUD();
+resizeCanvas();
+initUI();
+syncMusicButton();
+updateMedTimerHUD();
 updateOnlineHUD();
+document.getElementById('hud-clock').textContent = getVNClockLabel();
 requestAnimationFrame(loop);
 </script>
 </body>
