@@ -65,7 +65,7 @@
       touch-action: none;
     }
 
-    /* HUD tối giản góc trái: chỉ Giờ + Số người (và đồng hồ đếm khi đang thiền) */
+    /* HUD tối giản góc trái: chỉ Giờ + Số người (và đồng hồ đếm khi đang ngồi thiền) */
     #hud-mini {
       position: absolute;
       top: 12px;
@@ -143,35 +143,41 @@
       border-color: rgba(255, 255, 255, 0.24);
     }
 
-    /* Nút nổi _/\_ Namaste _/\_ khi bấm vào người chơi bên cạnh */
-    #namaste-pop {
+    /* Nút Namaste _/\_ ở 1/3 từ dưới lên: mờ & khóa 10s sau khi bấm, ẩn 100% khi ngồi thiền */
+    #btn-namaste {
       position: absolute;
-      z-index: 24;
-      transform: translate(-50%, -100%);
+      right: 14px;
+      bottom: 33%;
+      z-index: 22;
+      min-width: 56px;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: rgba(16, 22, 16, 0.86);
+      border: 1px solid var(--border-gold);
+      color: var(--gold-soft);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: bold;
+      letter-spacing: 0.5px;
+      cursor: pointer;
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 5px 11px;
-      border-radius: 999px;
-      background: rgba(16, 22, 16, 0.94);
-      border: 1px solid var(--gold);
-      color: var(--gold-soft);
-      font-family: inherit;
-      font-size: 11px;
-      font-weight: bold;
-      white-space: nowrap;
-      cursor: pointer;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.36);
       transition: opacity 0.2s ease, transform 0.12s ease;
     }
-    #namaste-pop.visible { display: flex; }
-    #namaste-pop:active { transform: translate(-50%, -100%) scale(0.96); }
-    #namaste-pop.cooldown,
-    #namaste-pop:disabled {
+    #btn-namaste.visible { display: flex; }
+    #btn-namaste:active { transform: scale(0.95); }
+    #btn-namaste.cooldown,
+    #btn-namaste:disabled {
       opacity: 0.42;
       cursor: not-allowed;
       pointer-events: none;
       filter: saturate(0.6);
+    }
+    #btn-namaste.med-hidden {
+      display: none !important;
     }
 
     #ui-tooltip {
@@ -397,14 +403,14 @@
       <button id="btn-guide" class="icon-btn" data-tip="Hướng dẫn thiền" type="button" aria-label="Hướng dẫn">
         <svg viewBox="0 0 24 24"><path d="M4 5h12a3 3 0 0 1 3 3v11H7a3 3 0 0 0-3 3V5z"></path><path d="M8 9h7M8 13h5"></path></svg>
       </button>
-      <button id="btn-music" class="icon-btn active" data-tip="Âm thanh thiền [M]" type="button" aria-label="Âm thanh thiền">
+      <button id="btn-music" class="icon-btn active" data-tip="Chuông gió & Suối nhẹ [M]" type="button" aria-label="Âm thanh thiền">
         <svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"></path><circle cx="6.5" cy="18" r="2.5"></circle><circle cx="16.5" cy="16" r="2.5"></circle></svg>
       </button>
       <button id="btn-test" class="icon-btn" data-tip="Test mốc hào quang" type="button">Test</button>
     </div>
 
-    <!-- Nút nổi xuất hiện khi bấm vào người chơi bên cạnh -->
-    <button id="namaste-pop" type="button">_/\_ Namaste _/\_</button>
+    <!-- Nút Namaste _/\_ ở 1/3 từ dưới lên: hồi chiêu 10s, ẩn 100% khi ngồi thiền -->
+    <button id="btn-namaste" type="button" data-tip="Chào Namaste (10s hồi chiêu)">_/\_</button>
 
     <aside id="guide-drawer"
       onpointerdown="event.stopPropagation()"
@@ -506,7 +512,7 @@ const SCENES = [
     cliffCol: '#273a3d', cliffHi: '#456164', pagodaCol: '#241b1d', pagodaRoof: '#592b28',
     deckMain: '#6e472b', deckLight: '#8c5b37', deckDark: '#472c18',
     foliageMain: '#c46b5a', foliageHi: '#f09c7d',
-    waterfall: false, droneFreq: 136.1
+    waterfall: false
   },
   {
     id: 1, name: 'Bình Minh Sương Mù',
@@ -517,7 +523,7 @@ const SCENES = [
     cliffCol: '#36525c', cliffHi: '#5b7d87', pagodaCol: '#283238', pagodaRoof: '#4d6b73',
     deckMain: '#78563c', deckLight: '#99704f', deckDark: '#523926',
     foliageMain: '#4f8a62', foliageHi: '#85bf8e',
-    waterfall: false, droneFreq: 144.0
+    waterfall: false
   },
   {
     id: 2, name: 'Đêm Trăng Thiền Tĩnh',
@@ -528,7 +534,7 @@ const SCENES = [
     cliffCol: '#13202b', cliffHi: '#243847', pagodaCol: '#101720', pagodaRoof: '#2a3d52',
     deckMain: '#423026', deckLight: '#594235', deckDark: '#291d16',
     foliageMain: '#294d3b', foliageHi: '#4a7a5e',
-    waterfall: false, droneFreq: 128.0
+    waterfall: false
   },
   {
     id: 3, name: 'Thác Nước Rừng Xanh',
@@ -539,7 +545,7 @@ const SCENES = [
     cliffCol: '#26423d', cliffHi: '#456b61', pagodaCol: '#212e2a', pagodaRoof: '#3b5c4e',
     deckMain: '#634932', deckLight: '#826143', deckDark: '#422f1f',
     foliageMain: '#2e7d4b', foliageHi: '#66bb7a',
-    waterfall: true, droneFreq: 174.6
+    waterfall: true
   }
 ];
 
@@ -581,7 +587,7 @@ const VIPASSANA_GUIDES = [
 
 const QUICK_TIPS = [
   { title: 'TIP HƠI THỞ', body: 'Thở vào biết rõ đang thở vào, thở ra biết rõ đang thở ra — không cần ép nhịp thở.' },
-  { title: 'TIP CHÀO HỎI', body: 'Bấm chuột vào người chơi bên cạnh để hiện nút _/\\_ Namaste _/\\_ gửi lời chào bình an.' },
+  { title: 'TIP CHÀO HỎI', body: 'Bấm nút _/\\_ bên phải để gửi lời chào Namaste bình an tới mọi người trong phòng.' },
   { title: 'TIP TĨNH LẶNG', body: 'Bấm nút thiền hoặc [Space] để ngồi thiền. Hào quang vàng sẽ đậm dần qua các mốc 10–60 phút.' }
 ];
 
@@ -609,10 +615,8 @@ let walk = 0, wsDirty = false, lastSentAt = 0;
 let isMed = false, medStartAt = 0, testMedMinutesOverride = null;
 let lastRenderedAuraTier = -1;
 
-let selectedRemoteId = null;
 let namasteUntil = 0;
 let myNamasteUntil = 0;
-let namastePopHideTimer = null;
 
 const remotes = {};
 const keys = Object.create(null);
@@ -654,103 +658,161 @@ function getVNClockLabel() {
 }
 
 // ============================================================================
-// 3. WEB AUDIO API SIÊU NHẸ (THAY YOUTUBE NGẦM -> KHÔNG NÓNG MÁY)
+// 3. WEB AUDIO TINH TẾ: TIẾNG CHUÔNG GIÓ & ÍT TIẾNG SUỐI CHẢY (KHÔNG Ù Ù)
 // ============================================================================
+const CHIME_SCALE = [587.33, 659.25, 783.99, 880.00, 987.77, 1174.66, 1318.51];
 let audioCtx = null;
-let droneOsc1 = null;
-let droneOsc2 = null;
-let droneGain = null;
-let bellTimer = null;
+let streamSource = null;
+let streamMasterGain = null;
+let chimeLoopTimer = null;
 let isMusicOn = true;
 let userInteracted = false;
+
+function buildGentleStreamBuffer(ctxAudio) {
+  const sampleRate = ctxAudio.sampleRate;
+  const durationSec = 4;
+  const length = sampleRate * durationSec;
+  const buffer = ctxAudio.createBuffer(1, length, sampleRate);
+  const data = buffer.getChannelData(0);
+
+  let b0 = 0, b1 = 0, b2 = 0;
+  for (let i = 0; i < length; i++) {
+    const white = Math.random() * 2 - 1;
+    b0 = 0.96 * b0 + white * 0.04;
+    b1 = 0.85 * b1 + white * 0.12;
+    b2 = 0.55 * b2 + white * 0.25;
+    // Tạo độ lăn tăn nhẹ như nước suối nhỏ chảy qua sỏi
+    const ripple = 0.72 + 0.28 * Math.sin((i / sampleRate) * Math.PI * 2 * 0.75);
+    data[i] = (b1 - b0 + b2 * 0.35) * 0.45 * ripple;
+  }
+
+  // Làm mượt đoạn nối đầu-cuối (crossfade 0.15s) để lặp hoàn toàn êm ái
+  const fadeSamples = Math.floor(sampleRate * 0.15);
+  for (let i = 0; i < fadeSamples; i++) {
+    const t = i / fadeSamples;
+    data[i] = data[i] * t + data[length - fadeSamples + i] * (1 - t);
+  }
+
+  return buffer;
+}
 
 function ensureAudioContext() {
   const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
   if (!AudioContextCtor) return null;
+
   if (!audioCtx) {
     audioCtx = new AudioContextCtor();
-    const sc = SCENES[currentSceneId] || SCENES[0];
-    droneGain = audioCtx.createGain();
-    droneGain.gain.value = 0.0001;
 
-    const filter = audioCtx.createBiquadFilter();
-    filter.type = 'lowpass';
-    filter.frequency.value = 340;
+    // Lớp suối chảy rất nhẹ: chỉ giữ dải tần 320Hz - 1050Hz (loại bỏ hoàn toàn tiếng ù trầm)
+    const streamBuffer = buildGentleStreamBuffer(audioCtx);
+    streamSource = audioCtx.createBufferSource();
+    streamSource.buffer = streamBuffer;
+    streamSource.loop = true;
 
-    droneOsc1 = audioCtx.createOscillator();
-    droneOsc1.type = 'sine';
-    droneOsc1.frequency.value = sc.droneFreq;
+    const highPass = audioCtx.createBiquadFilter();
+    highPass.type = 'highpass';
+    highPass.frequency.value = 320;
 
-    droneOsc2 = audioCtx.createOscillator();
-    droneOsc2.type = 'triangle';
-    droneOsc2.frequency.value = sc.droneFreq * 1.5;
+    const lowPass = audioCtx.createBiquadFilter();
+    lowPass.type = 'lowpass';
+    lowPass.frequency.value = 1050;
 
-    const subGain = audioCtx.createGain();
-    subGain.gain.value = 0.18;
+    streamMasterGain = audioCtx.createGain();
+    streamMasterGain.gain.value = 0.0001;
 
-    droneOsc1.connect(filter);
-    droneOsc2.connect(subGain);
-    subGain.connect(filter);
-    filter.connect(droneGain);
-    droneGain.connect(audioCtx.destination);
-
-    droneOsc1.start();
-    droneOsc2.start();
+    streamSource.connect(highPass);
+    highPass.connect(lowPass);
+    lowPass.connect(streamMasterGain);
+    streamMasterGain.connect(audioCtx.destination);
+    streamSource.start();
   }
   return audioCtx;
 }
 
-function applySceneDroneFreq() {
-  if (!audioCtx || !droneOsc1 || !droneOsc2) return;
-  const sc = SCENES[currentSceneId] || SCENES[0];
-  const now = audioCtx.currentTime;
-  droneOsc1.frequency.setTargetAtTime(sc.droneFreq, now, 0.4);
-  droneOsc2.frequency.setTargetAtTime(sc.droneFreq * 1.5, now, 0.4);
-}
-
-function playChimeNote(freq = 432, duration = 1.5) {
-  if (!isMusicOn) return;
+function playWindChimeNote(freq, delaySec = 0, durationSec = 2.6, peakGain = 0.022) {
+  if (!isMusicOn || document.hidden) return;
   const ctxAudio = ensureAudioContext();
-  if (!ctxAudio || ctxAudio.state === 'suspended') return;
-  const now = ctxAudio.currentTime;
-  const osc = ctxAudio.createOscillator();
-  const g = ctxAudio.createGain();
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(freq, now);
-  g.gain.setValueAtTime(0.0001, now);
-  g.gain.linearRampToValueAtTime(0.032, now + 0.04);
-  g.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-  osc.connect(g);
-  g.connect(ctxAudio.destination);
-  osc.start(now);
-  osc.stop(now + duration + 0.05);
+  if (!ctxAudio || ctxAudio.state !== 'running') return;
+
+  const startAt = ctxAudio.currentTime + delaySec;
+
+  // Thanh âm chính trong trẻo
+  const oscMain = ctxAudio.createOscillator();
+  const gainMain = ctxAudio.createGain();
+  oscMain.type = 'sine';
+  oscMain.frequency.setValueAtTime(freq, startAt);
+
+  gainMain.gain.setValueAtTime(0.0001, startAt);
+  gainMain.gain.linearRampToValueAtTime(peakGain, startAt + 0.018);
+  gainMain.gain.exponentialRampToValueAtTime(0.0001, startAt + durationSec);
+
+  oscMain.connect(gainMain);
+  gainMain.connect(ctxAudio.destination);
+  oscMain.start(startAt);
+  oscMain.stop(startAt + durationSec + 0.05);
+
+  // Bồi âm chuông gió kim loại/tre thanh mảnh (2.756x tần số chính, âm lượng rất nhỏ)
+  const oscOvertone = ctxAudio.createOscillator();
+  const gainOver = ctxAudio.createGain();
+  oscOvertone.type = 'sine';
+  oscOvertone.frequency.setValueAtTime(freq * 2.756, startAt);
+
+  gainOver.gain.setValueAtTime(0.0001, startAt);
+  gainOver.gain.linearRampToValueAtTime(peakGain * 0.18, startAt + 0.01);
+  gainOver.gain.exponentialRampToValueAtTime(0.0001, startAt + durationSec * 0.42);
+
+  oscOvertone.connect(gainOver);
+  gainOver.connect(ctxAudio.destination);
+  oscOvertone.start(startAt);
+  oscOvertone.stop(startAt + durationSec * 0.45);
 }
 
-function startAmbientLoop() {
+function triggerWindChimeBreeze() {
+  if (!isMusicOn || document.hidden || !audioCtx || audioCtx.state !== 'running') return;
+  const notesInGust = 2 + Math.floor(Math.random() * 3); // 2 đến 4 tiếng chuông gió mỗi làn gió
+  let offset = 0;
+  let lastIdx = -1;
+  for (let i = 0; i < notesInGust; i++) {
+    let idx = Math.floor(Math.random() * CHIME_SCALE.length);
+    if (idx === lastIdx) idx = (idx + 1) % CHIME_SCALE.length;
+    lastIdx = idx;
+    const gainScale = 0.016 + Math.random() * 0.010;
+    playWindChimeNote(CHIME_SCALE[idx], offset, 2.3 + Math.random() * 1.1, gainScale);
+    offset += 0.24 + Math.random() * 0.34;
+  }
+}
+
+function scheduleNextChime() {
+  clearTimeout(chimeLoopTimer);
+  if (!isMusicOn) return;
+  const nextDelayMs = 4500 + Math.floor(Math.random() * 6000); // Mỗi 4.5s - 10.5s có một làn gió nhẹ
+  chimeLoopTimer = setTimeout(() => {
+    triggerWindChimeBreeze();
+    scheduleNextChime();
+  }, nextDelayMs);
+}
+
+function startAmbientAudio() {
   const ctxAudio = ensureAudioContext();
   if (!ctxAudio) return;
   ctxAudio.resume().then(() => {
-    applySceneDroneFreq();
-    droneGain.gain.setTargetAtTime(0.038, ctxAudio.currentTime, 0.5);
-    clearInterval(bellTimer);
-    bellTimer = setInterval(() => {
-      if (isMusicOn && !document.hidden && audioCtx && audioCtx.state === 'running') {
-        playChimeNote(396, 1.8);
-      }
-    }, 30000);
+    // Ít tiếng suối chảy làm nền siêu dịu (gain 0.024)
+    streamMasterGain.gain.setTargetAtTime(0.024, ctxAudio.currentTime, 0.6);
+    triggerWindChimeBreeze();
+    scheduleNextChime();
   }).catch(() => {});
 }
 
-function stopAmbientLoop() {
-  clearInterval(bellTimer);
-  bellTimer = null;
-  if (audioCtx && droneGain) {
-    droneGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.2);
+function stopAmbientAudio() {
+  clearTimeout(chimeLoopTimer);
+  chimeLoopTimer = null;
+  if (audioCtx && streamMasterGain) {
+    streamMasterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.2);
     setTimeout(() => {
       if (!isMusicOn && audioCtx && audioCtx.state === 'running') {
         audioCtx.suspend().catch(() => {});
       }
-    }, 300);
+    }, 280);
   }
 }
 
@@ -765,25 +827,27 @@ function toggleMusic() {
   isMusicOn = !isMusicOn;
   syncMusicButton();
   if (isMusicOn) {
-    startAmbientLoop();
-    playChimeNote(432, 1.2);
+    startAmbientAudio();
   } else {
-    stopAmbientLoop();
+    stopAmbientAudio();
   }
 }
 
 function kickMusicOnFirstGesture() {
   if (userInteracted) return;
   userInteracted = true;
-  if (isMusicOn) startAmbientLoop();
+  if (isMusicOn) startAmbientAudio();
 }
 
 document.addEventListener('visibilitychange', () => {
   if (!audioCtx) return;
   if (document.hidden) {
+    clearTimeout(chimeLoopTimer);
     if (audioCtx.state === 'running') audioCtx.suspend().catch(() => {});
   } else {
-    if (isMusicOn) audioCtx.resume().catch(() => {});
+    if (isMusicOn) {
+      audioCtx.resume().then(() => scheduleNextChime()).catch(() => {});
+    }
     markDirty();
   }
 });
@@ -802,7 +866,6 @@ function buildStaticBackground(sc, W, H) {
   const horizonY = Math.round(H * 0.42);
   const floorTopY = Math.round(H * 0.62);
 
-  // Bầu trời tĩnh
   const skyGrad = bctx.createLinearGradient(0, 0, 0, horizonY + 30);
   skyGrad.addColorStop(0, sc.skyTop);
   skyGrad.addColorStop(0.56, sc.skyMid);
@@ -810,7 +873,6 @@ function buildStaticBackground(sc, W, H) {
   bctx.fillStyle = skyGrad;
   bctx.fillRect(0, 0, W, horizonY + 30);
 
-  // Mặt trời / trăng tĩnh
   const sunPx = Math.round(W * sc.sunX);
   const sunPy = Math.round(H * sc.sunY);
   bctx.fillStyle = sc.sunCol;
@@ -818,21 +880,18 @@ function buildStaticBackground(sc, W, H) {
   bctx.arc(sunPx, sunPy, 18, 0, Math.PI * 2);
   bctx.fill();
 
-  // Mặt nước tĩnh
   const waterGrad = bctx.createLinearGradient(0, horizonY, 0, floorTopY + 12);
   waterGrad.addColorStop(0, sc.waterTop);
   waterGrad.addColorStop(1, sc.waterBot);
   bctx.fillStyle = waterGrad;
   bctx.fillRect(0, horizonY, W, floorTopY - horizonY + 12);
 
-  // Vệt bóng sáng tĩnh trên mặt nước
   bctx.fillStyle = sc.reflection;
   for (let ry = horizonY + 18; ry < floorTopY - 8; ry += 16) {
     const w = 18 + ((ry * 7) % 34);
     bctx.fillRect(sunPx - Math.round(w / 2), ry, w, 2);
   }
 
-  // Vách núi xa & gần
   const peakX = Math.round(W * 0.45);
   const peakTopY = Math.round(H * 0.21);
   const cliffBaseY = Math.round(H * 0.50);
@@ -890,7 +949,6 @@ function buildStaticBackground(sc, W, H) {
     bctx.fillRect(wfX + 16, Math.round(H * 0.46), 6, floorTopY - Math.round(H * 0.46));
   }
 
-  // Tháp cổ
   const px0 = rightCliffX + 12;
   const py0 = Math.round(H * 0.37);
   bctx.fillStyle = sc.pagodaCol;
@@ -908,7 +966,6 @@ function buildStaticBackground(sc, W, H) {
     bctx.fill();
   }
 
-  // Sàn gỗ
   const deckGrad = bctx.createLinearGradient(0, floorTopY, 0, H);
   deckGrad.addColorStop(0, sc.deckDark);
   deckGrad.addColorStop(0.22, sc.deckMain);
@@ -920,7 +977,6 @@ function buildStaticBackground(sc, W, H) {
   for (let py = floorTopY + 14; py < H; py += 26) bctx.fillRect(0, py, W, 2);
   for (let gx = 76; gx < W; gx += 92) bctx.fillRect(gx, floorTopY, 2, H - floorTopY);
 
-  // Hiên trái
   const porchW = Math.max(72, Math.round(W * 0.11));
   bctx.fillStyle = sc.deckDark;
   bctx.fillRect(0, Math.round(H * 0.12), porchW, floorTopY - Math.round(H * 0.10));
@@ -933,7 +989,6 @@ function buildStaticBackground(sc, W, H) {
     bctx.strokeRect(14, wy, porchW - 28, 46);
   }
 
-  // Đèn đá
   const lx = Math.round(W * 0.58);
   const ly = floorTopY + Math.round((H - floorTopY) * 0.20);
   bctx.fillStyle = 'rgba(0,0,0,0.32)';
@@ -953,7 +1008,6 @@ function buildStaticBackground(sc, W, H) {
   bctx.closePath();
   bctx.fill();
 
-  // Cây tĩnh thanh tịnh (không đung đưa, không hoa rơi)
   const treeBaseX = porchW - 14;
   const treeBaseY = floorTopY - 8;
   const crownX = Math.round(W * 0.26);
@@ -1011,8 +1065,7 @@ function getStaticBackground(sc, W, H) {
   return built;
 }
 
-// Hào quang 1 màu vàng, chuyển nhạt dần ra ngoài (transparent gradient),
-// chỉ đổi sang cấp vàng đậm & đẹp hơn tại đúng các mốc: 10, 20, 30, 40, 50, 60 phút
+// Hào quang 1 màu vàng tản sáng mờ dần ra ngoài, đổi cấp tại đúng mốc 10, 20, 30, 40, 50, 60p
 const GOLD_AURA_TIERS = [
   { r: 26, c0: 'rgba(255, 249, 210, 0.38)', c1: 'rgba(255, 232, 130, 0.14)' }, // < 10p
   { r: 31, c0: 'rgba(255, 244, 175, 0.50)', c1: 'rgba(255, 222, 95, 0.20)' },  // 10p
@@ -1281,7 +1334,7 @@ function getCharFrames(c) {
 }
 
 // ============================================================================
-// 5. UI, BẤM NGƯỜI CHƠI HIỆN NÚT _/\_ NAMASTE _/\_ (10S COOLDOWN) & HUD
+// 5. UI, NÚT NAMASTE _/\_ Ở 1/3 TỪ DƯỚI LÊN (10S COOLDOWN, ẨN KHI THIỀN) & HUD
 // ============================================================================
 const tipEl = document.getElementById('ui-tooltip');
 let tipTimer = null;
@@ -1332,57 +1385,42 @@ function updateMedTimerHUD() {
   }
 }
 
-function hideNamastePopup() {
-  selectedRemoteId = null;
-  clearTimeout(namastePopHideTimer);
-  const pop = document.getElementById('namaste-pop');
-  if (pop) pop.classList.remove('visible');
-}
+function syncNamasteButton(nowMs = Date.now()) {
+  const btn = document.getElementById('btn-namaste');
+  if (!btn) return;
 
-function syncNamastePopup(nowMs = Date.now()) {
-  const pop = document.getElementById('namaste-pop');
-  if (!pop) return;
-
-  if (isMed || !selectedRemoteId || !remotes[selectedRemoteId]) {
-    pop.classList.remove('visible');
+  if (!hasEntered || isMed) {
+    btn.classList.remove('visible');
+    btn.classList.add('med-hidden');
+    btn.disabled = true;
+    btn.classList.remove('cooldown');
     return;
   }
 
-  const rp = remotes[selectedRemoteId];
-  const rx = Math.round(rp.nx * VIEW_W);
-  const ry = Math.round(rp.ny * VIEW_H);
-  const topY = ry - 122;
-  const headCy = rp.med ? (topY + 42) : (topY + 22);
-
-  pop.style.left = `${Math.max(78, Math.min(VIEW_W - 78, rx))}px`;
-  pop.style.top = `${Math.max(46, headCy - 34)}px`;
-  pop.classList.add('visible');
+  btn.classList.remove('med-hidden');
+  btn.classList.add('visible');
 
   const remMs = Math.max(0, namasteUntil - nowMs);
   const onCd = remMs > 0;
-  pop.disabled = onCd;
-  pop.classList.toggle('cooldown', onCd);
-  pop.textContent = onCd
-    ? `_/\\_ Namaste _/\\_ (${Math.ceil(remMs / 1000)}s)`
-    : '_/\\_ Namaste _/\\_';
+  btn.disabled = onCd;
+  btn.classList.toggle('cooldown', onCd);
+  btn.setAttribute(
+    'data-tip',
+    onCd ? `Namaste hồi chiêu còn ${Math.ceil(remMs / 1000)}s` : 'Chào Namaste (10s hồi chiêu)'
+  );
 }
 
-function triggerNamasteToSelected() {
-  if (isMed || !selectedRemoteId || !remotes[selectedRemoteId]) return;
+function triggerNamaste(nowPerf = performance.now()) {
+  if (!hasEntered || isMed) return;
   const nowMs = Date.now();
   if (nowMs < namasteUntil) return;
 
   namasteUntil = nowMs + NAMASTE_COOLDOWN_MS;
-  myNamasteUntil = performance.now() + NAMASTE_BADGE_MS;
-  playChimeNote(528, 0.8);
-  sendWs({ t: 'namaste', to: selectedRemoteId });
-  syncNamastePopup(nowMs);
+  myNamasteUntil = nowPerf + NAMASTE_BADGE_MS;
+  playWindChimeNote(1174.66, 0, 2.2, 0.025);
+  syncNamasteButton(nowMs);
+  sendWs({ t: 'namaste' });
   markDirty();
-
-  clearTimeout(namastePopHideTimer);
-  namastePopHideTimer = setTimeout(() => {
-    hideNamastePopup();
-  }, 1100);
 }
 
 let activeGuideTab = 'sit';
@@ -1406,7 +1444,6 @@ function selectScene(id) {
   currentSceneId = ((id % SCENES.length) + SCENES.length) % SCENES.length;
   document.querySelectorAll('#scene-row .mini-btn').forEach((b, idx) => b.classList.toggle('active', idx === currentSceneId));
   if (document.getElementById('guide-drawer').classList.contains('open')) renderGuideContent();
-  applySceneDroneFreq();
   markDirty();
 }
 
@@ -1463,12 +1500,12 @@ function toggleMeditate() {
     walk = 0;
     medStartAt = Date.now();
     myNamasteUntil = 0;
-    hideNamastePopup();
   } else {
     medStartAt = 0;
     if (testMedMinutesOverride !== null) testMedMinutesOverride = 0;
   }
   wsDirty = true;
+  syncNamasteButton(Date.now());
   updateMedTimerHUD();
   flushMyState(true);
   markDirty();
@@ -1558,16 +1595,16 @@ function initUI() {
     };
   });
 
+  document.getElementById('btn-namaste').onclick = (e) => {
+    e.stopPropagation();
+    triggerNamaste(performance.now());
+  };
   document.getElementById('btn-meditate').onclick = toggleMeditate;
   document.getElementById('btn-bg').onclick = () => selectScene(currentSceneId + 1);
   document.getElementById('btn-guide').onclick = toggleGuideDrawer;
   document.getElementById('btn-music').onclick = toggleMusic;
   document.getElementById('btn-test').onclick = () => {
     document.getElementById('test-panel').classList.toggle('open');
-  };
-  document.getElementById('namaste-pop').onclick = (e) => {
-    e.stopPropagation();
-    triggerNamasteToSelected();
   };
 
   document.querySelectorAll('.d-tab').forEach((t) => {
@@ -1612,6 +1649,7 @@ function initUI() {
     document.getElementById('login-screen').classList.add('hidden');
     document.getElementById('tip-banner').classList.add('visible');
     renderTipBanner();
+    syncNamasteButton(Date.now());
     kickMusicOnFirstGesture();
     connectWs();
     markDirty();
@@ -1619,7 +1657,7 @@ function initUI() {
 }
 
 // ============================================================================
-// 6. WEBSOCKET ĐỒNG BỘ CLOUDFLARE WORKER
+// 6. WEBSOCKET ĐỒNG BỘ CLOUDFLARE WORKER (ĐỒNG BỘ NAMASTE CHO TẤT CẢ MỌI NGƯỜI)
 // ============================================================================
 let ws = null, myWsId = '', wsSyncTimer = null, wsRetryMs = 1000;
 
@@ -1672,7 +1710,6 @@ function upsertRemote(p) {
     rp.tny = rny;
     rp.med = !!p.med;
     rp.medMins = p.mm || 0;
-    if (rp.med) rp.namasteUntil = 0;
   }
   markDirty();
 }
@@ -1704,12 +1741,11 @@ function connectWs() {
       updateOnlineHUD();
     } else if (d.t === 'namaste' && d.id && d.id !== myWsId) {
       const rp = remotes[d.id];
-      if (rp && !rp.med) {
+      if (rp) {
         rp.namasteUntil = performance.now() + NAMASTE_BADGE_MS;
         markDirty();
       }
     } else if (d.t === 'leave' && d.id) {
-      if (selectedRemoteId === d.id) hideNamastePopup();
       delete remotes[d.id];
       updateOnlineHUD();
       markDirty();
@@ -1727,7 +1763,7 @@ function connectWs() {
 }
 
 // ============================================================================
-// 7. ĐIỀU KHIỂN, CHỌN NGƯỜI CHƠI & VÒNG LẶP VẼ THEO SỰ KIỆN (SIÊU MÁT MÁY)
+// 7. ĐIỀU KHIỂN & VÒNG LẶP VẼ THEO SỰ KIỆN (SIÊU MÁT MÁY)
 // ============================================================================
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d', { alpha: false });
@@ -1766,42 +1802,11 @@ window.addEventListener('keyup', (e) => {
   markDirty();
 });
 
-function pickRemoteAtPoint(px, py) {
-  let hit = null;
-  let bestNy = -1;
-  for (const id in remotes) {
-    const rp = remotes[id];
-    const rx = rp.nx * VIEW_W;
-    const ry = rp.ny * VIEW_H;
-    if (Math.abs(px - rx) <= 30 && py >= ry - 118 && py <= ry + 14) {
-      if (rp.ny >= bestNy) {
-        bestNy = rp.ny;
-        hit = rp;
-      }
-    }
-  }
-  return hit;
-}
-
 canvas.addEventListener('pointerdown', (e) => {
   if (!hasEntered || isMed) return;
   const r = canvas.getBoundingClientRect();
-  const px = e.clientX - r.left;
-  const py = e.clientY - r.top;
-
-  // Bấm trúng người chơi bên cạnh -> hiện nút _/\_ Namaste _/\_
-  const clickedPlayer = pickRemoteAtPoint(px, py);
-  if (clickedPlayer) {
-    selectedRemoteId = clickedPlayer.id;
-    syncNamastePopup(Date.now());
-    markDirty();
-    return;
-  }
-
-  // Bấm vào sàn trống -> ẩn nút Namaste & di chuyển tới điểm chạm
-  hideNamastePopup();
-  tNX = px / r.width;
-  tNY = py / r.height;
+  tNX = (e.clientX - r.left) / r.width;
+  tNY = (e.clientY - r.top) / r.height;
   markDirty();
 });
 
@@ -1891,7 +1896,7 @@ function drawPerson(e, nowPerf) {
   const topY = ry - 122 + (idx === 1 || idx === 2 ? -2 : 0);
   const headCy = e.med ? (topY + 42) : (topY + 22);
 
-  // Hào quang 1 màu vàng tản sáng mờ dần ra ngoài, chỉ đổi cấp tại các mốc 10..60p
+  // Hào quang 1 màu vàng tản sáng mờ dần ra ngoài, đổi cấp tại các mốc 10..60p
   if (e.med || (e.medMins || 0) > 0) {
     const tierIdx = getAuraTierIndex(e.medMins || 0);
     const auraCv = getGoldenAuraCanvas(tierIdx);
@@ -1900,7 +1905,7 @@ function drawPerson(e, nowPerf) {
 
   ctx.drawImage(frames[idx], rx - 74, topY);
 
-  if (!e.med && e.namasteUntil && nowPerf < e.namasteUntil) {
+  if (e.namasteUntil && nowPerf < e.namasteUntil) {
     ctx.font = 'bold 11px "Courier New", monospace';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ffe082';
@@ -1915,11 +1920,10 @@ function drawPerson(e, nowPerf) {
   }
 }
 
-// Bộ đếm 1 giây độc lập: cập nhật đồng hồ, đếm thời gian thiền & hồi chiêu 10s Namaste
 setInterval(() => {
   document.getElementById('hud-clock').textContent = getVNClockLabel();
   if (isMed) updateMedTimerHUD();
-  if (selectedRemoteId) syncNamastePopup(Date.now());
+  syncNamasteButton(Date.now());
 }, 1000);
 
 let prevNow = 0;
@@ -1952,7 +1956,6 @@ function loop(now) {
     }
   }
 
-  // Nếu không có ai di chuyển, không có lời chào đang hiện và không có thay đổi mới -> nghỉ vẽ để máy mát tuyệt đối
   if (!moving && !hasNamasteBadge && !needsRender) return;
   needsRender = false;
 
@@ -1976,13 +1979,12 @@ function loop(now) {
   }
   actors.sort((a, b) => a.ny - b.ny);
   for (let i = 0; i < actors.length; i++) drawPerson(actors[i], now);
-
-  if (selectedRemoteId) syncNamastePopup(Date.now());
 }
 
 resizeCanvas();
 initUI();
 syncMusicButton();
+syncNamasteButton(Date.now());
 updateMedTimerHUD();
 updateOnlineHUD();
 document.getElementById('hud-clock').textContent = getVNClockLabel();
